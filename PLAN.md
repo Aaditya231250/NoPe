@@ -1,6 +1,6 @@
 # NoPe V1.1 — Architecture and Delivery Plan
 
-**Status:** V1 scope approved; Gate 1 authorized on 2026-07-22. Broad subagent dispatch remains blocked until the interface-freeze commit.  
+**Status:** Implementation active. Gate 1 was frozen at commit `5795363`; the first foundation wave is integrated and the provider/persistence wave is in progress.  
 **Authority:** `PRD.md`, `AGENTS.md`, `CODEX_MASTER_PROMPT.md`, `VOICE_SPEC.md`, and the hash-verified `nope_revision_pack/PLAN_AMENDMENTS_V1_1.md`.  
 **Lead:** Primary Codex agent, acting as architect and integrator.  
 **Last updated:** 2026-07-22.
@@ -13,11 +13,13 @@ The system will fail closed. A model can propose structured data but cannot gran
 
 The ledger retains every failed response and guardrail evaluation so failure clusters can be reviewed after the campaign. V1 does not automatically relax policy, create remediation cases, or retry skipped applications. Selected failures may be reconsidered later under a separately designed and frozen V1.2 release.
 
-This planning phase produces the architectural contract only. After the remaining decisions are answered, Gate 1 will initialize Git, create the shared contract modules, gateway protocols, initial migration, simplified state machine, and architecture/offline-safety tests; freeze those interfaces; and only then start implementation agents.
+The architectural contract was approved before implementation. Gate 1 initialized Git, created and
+tested the shared contracts, gateway protocols, initial migration, state/release machines, and
+offline-safety boundaries, then froze them before implementation agents started.
 
-## 2. Repository inspection and starting constraints
+## 2. Initial repository inspection and starting constraints
 
-The repository currently contains only:
+At initial inspection, the repository contained only:
 
 ```text
 AGENTS.md
@@ -31,9 +33,9 @@ autonomy.example.yaml
 Findings:
 
 - At initial inspection all five bundle hashes matched `MANIFEST.json`. `autonomy.example.yaml` was subsequently modified outside this plan edit and now differs from its manifest hash; the change is preserved and must be reviewed/re-baselined before the source-baseline commit.
-- There is no package, test suite, fixture set, migration environment, resume, candidate source corpus, or generated dossier yet.
-- The directory is not currently a Git repository. The master prompt's contract commit and isolated worktrees therefore require Git initialization and a baseline commit after this plan is approved.
-- Python 3.12.8 is available. `uv` and a global `pytest` are discoverable; Ruff, Alembic, mypy/pyright, and Playwright are not currently on `PATH` and will be project dependencies rather than assumed global tools.
+- There was no package, test suite, fixture set, migration environment, resume, candidate source corpus, or generated dossier.
+- The directory was not a Git repository, so Gate 1 initialized it and established the baseline and interface-freeze commits before isolated worktrees.
+- Python 3.12.8 was available. Project-local dependencies are now locked through `uv`; no global tool installation is assumed.
 - `autonomy.example.yaml` deliberately leaves contact, location, authorization, salary, and availability values incomplete. They must remain unknown until the user supplies and freezes them.
 - The hash-verified revision pack supplies the final amendments, a high-throughput config example, a 61-question fast-track questionnaire, and a 224-question full calibration questionnaire.
 - No Azure credentials are needed or requested during implementation.
