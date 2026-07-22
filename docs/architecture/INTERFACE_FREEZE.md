@@ -132,6 +132,9 @@ keys, submission-attempt idempotency keys, and one receipt per application/attem
 row binds release, resume, policy, package, form signature, expiry, and optimistic version.
 Submission intent is durable before the side effect; receipt evidence is separate. A crash with no
 provable pre-side-effect failure is recovered as terminal uncertain.
+Submission idempotency derives only from the durable application identity, so recreating an attempt
+or changing a package cannot produce a second key. Package/release/resume/form hashes remain
+separate pre-submit equality checks.
 
 Responses and guardrail evaluations deliberately remain separate records. This permits failure
 aggregation and redacted examples without mutating the original attempted value. There are no V1
