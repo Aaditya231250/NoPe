@@ -8,13 +8,22 @@ from typing import Annotated
 import sqlalchemy as sa
 import typer
 
+from nope.cli.candidate import candidate_app
+from nope.cli.discovery import discovery_app
 from nope.cli.doctor import doctor_payload
+from nope.cli.inspection import ledger_app, release_app
+from nope.cli.safety import safety_app
 from nope.config.loader import ConfigurationLoadError, load_settings
 from nope.persistence.engine import DEFAULT_DATABASE_URL, create_sqlite_engine, migrate_database
 from nope.reporting.export import generate_reports
 
 app = typer.Typer(no_args_is_help=True, help="NoPe local campaign engine.")
 DEFAULT_REPORT_OUTPUT = Path("artifacts/report")
+app.add_typer(candidate_app, name="candidate")
+app.add_typer(discovery_app, name="discovery")
+app.add_typer(ledger_app, name="ledger")
+app.add_typer(release_app, name="release")
+app.add_typer(safety_app, name="safety")
 
 
 @app.callback()
