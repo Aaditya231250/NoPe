@@ -1,0 +1,10 @@
+{
+  "final_url": "http://localhost:8000/greenhouse/job-1",
+  "form_locator": "#greenhouse-form",
+  "fields": [
+    {"stable_key": "email", "locator_key": "#email", "label": "Email address", "kind": "email", "required": true},
+    {"stable_key": "work_authorization", "locator_key": "#authorization", "label": "Are you authorized to work in India?", "kind": "select", "required": true, "options": [{"value": "yes", "label": "Yes"}, {"value": "no", "label": "No"}]}
+  ],
+  "page_text": "Apply now",
+  "submit_locator": "#submit"
+}

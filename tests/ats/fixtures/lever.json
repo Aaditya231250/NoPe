@@ -1,0 +1,10 @@
+{
+  "final_url": "http://localhost:8000/lever/job-1",
+  "form_locator": "#lever-form",
+  "fields": [
+    {"stable_key": "resume", "locator_key": "#resume", "label": "Resume/CV", "kind": "file", "required": true},
+    {"stable_key": "race", "locator_key": "#race", "label": "Race / ethnicity", "kind": "select", "required": false, "options": [{"value": "asian", "label": "Asian"}, {"value": "decline", "label": "Prefer not to say"}]}
+  ],
+  "page_text": "Submit your application",
+  "submit_locator": "#submit"
+}
