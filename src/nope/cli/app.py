@@ -30,4 +30,6 @@ def doctor(
 
     typer.echo(json.dumps(settings.model_dump(mode="json"), sort_keys=True))
     if failures:
+        for failure in failures:
+            typer.echo(f"FAILED: {failure}", err=True)
         raise typer.Exit(code=1)

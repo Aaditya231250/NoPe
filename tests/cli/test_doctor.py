@@ -26,6 +26,7 @@ def test_doctor_rejects_paid_provider(monkeypatch: pytest.MonkeyPatch) -> None:
     result = CliRunner().invoke(app, ["doctor", "--assert-no-paid-ai"])
 
     assert result.exit_code == 1
+    assert "MODEL_PROVIDER must resolve to mock" in result.stderr
 
 
 def test_doctor_rejects_enabled_submission(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -34,4 +35,4 @@ def test_doctor_rejects_enabled_submission(monkeypatch: pytest.MonkeyPatch) -> N
     result = CliRunner().invoke(app, ["doctor", "--assert-submit-disabled"])
 
     assert result.exit_code == 1
-
+    assert "SUBMISSION_ENABLED must resolve to false" in result.stderr
