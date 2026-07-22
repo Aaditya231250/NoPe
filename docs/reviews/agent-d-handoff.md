@@ -14,6 +14,12 @@ Implementation commit: `1a15b73df7e771cfeac64aae79822db8be7e7979`
   answer before accepting output.
 - `FixtureWebGateway` is in-memory only, restricted to offline capabilities and loopback fixture
   provenance, validates fixture redirect chains, and cannot fall back to public network access.
+- `GuardedWebGateway` is an explicit, non-default shadow/pilot/live boundary with injected one-hop
+  fetch and search transports. Construction and every request require matching external-network
+  capabilities. Fetches receive DNS-pinned IPs and `follow_redirects=False`; the gateway validates
+  the reported peer/DNS answer, admits each absolute or relative `Location` before the next hop,
+  and enforces hop/body/time limits. Search is tied to a pre-admitted endpoint, revalidates its
+  peer/DNS answer, and bounds both typed hit count and payload bytes.
 - `BoundedResearchService` performs search/fetch only through `WebGateway`, caps batch/body/support
   sizes, and creates deterministic `ResearchEvidence` only when exact support exists in a fetched
   2xx source.
@@ -23,10 +29,12 @@ Implementation commit: `1a15b73df7e771cfeac64aae79822db8be7e7979`
 - Destination admission rejects non-HTTPS external URLs, credentials, control/backslash ambiguity,
   invalid ports, literal/private/link-local/reserved IPs, empty or mixed public/private DNS answers,
   unsafe redirect hops, changed DNS answers, and peers outside the initially pinned address set.
-- Added 54 focused offline tests covering malformed model output, deterministic caching, recorded
+- Added 67 focused offline tests covering malformed model output, deterministic caching, recorded
   provider failure/timeout, audit records, zero external/paid call counters, bounded research,
   concurrent budget hard stops, redirects, private/reserved/mixed DNS, DNS rebinding, and peer
-  mismatch.
+  mismatch. Guarded-live fake-transport cases additionally prove public success, offline/capability
+  rejection, public-to-private redirect rejection before a second request, relative redirects,
+  hop/body bounds, guarded search, and bounded search results without opening public sockets.
 
 No shared contracts, ports, dependencies, configuration, CLI, persistence, migrations, runtime,
 policy, root files, or other agents' paths were changed.
@@ -46,9 +54,9 @@ uv run python -m nope doctor --assert-no-paid-ai --assert-submit-disabled
 Results at handoff:
 
 - Ruff: passed.
-- strict mypy: passed, 95 source files.
-- full offline suite: 226 passed.
-- Agent D focused offline suite: 54 passed.
+- strict mypy: passed, 96 source files.
+- full offline suite: 239 passed.
+- Agent D focused offline suite: 67 passed.
 - doctor: passed with `offline_fixture`, `mock`, `fixture`, external network false, and submission
   false.
 
@@ -61,6 +69,11 @@ command passed. This is a local PATH detail, not a project failure.
   provider package needs to import a repository.
 - A live Azure SDK/client belongs behind `AzureCompatibleTransport`. Construct endpoint admission
   with `admit_destination`, then pass that admission and the same resolver to the gateway.
+- Live research transport implementations belong behind `GuardedFetchTransport` and
+  `GuardedSearchTransport`. The guarded gateway is not referenced by configuration defaults or a
+  provider factory; runtime integration must construct it explicitly after resolving non-offline
+  capabilities. The search endpoint must already be admitted, and construction independently
+  verifies that admission against the injected resolver.
 - Orchestration should call `AtomicCostLedger.reserve` before a paid call, commit only an actual
   cost that does not exceed the reserved projection, and release only when it is certain no cost
   was incurred.
@@ -69,9 +82,11 @@ command passed. This is a local PATH detail, not a project failure.
 
 ## Assumptions and risks
 
-- The injected live transport must honor `admitted_ips` when opening its connection and retain TLS
-  hostname verification. The gateway checks the reported peer afterward, but an incorrectly
-  implemented transport cannot be made safe by a Python protocol alone.
+- Injected live transports must honor `admitted_ips` when opening connections and retain TLS
+  hostname verification. A guarded fetch transport must make exactly one request with redirect
+  following disabled and enforce the passed streaming body bound. The gateways check reported
+  peers afterward, but an incorrectly implemented transport cannot be made safe by a Python
+  protocol alone.
 - DNS equality is deliberately strict. Legitimate address rotation between admission and response
   validation fails closed and requires a fresh request.
 - The provided model cache and audit sink are in-memory reference implementations. Durable cache
