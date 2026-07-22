@@ -1,0 +1,20 @@
+{
+  "id": "ashby-42",
+  "title": "Backend Software Engineer",
+  "organization": {"name": "Orbit Labs"},
+  "locationName": "Bengaluru, India",
+  "employmentType": "FullTime",
+  "descriptionPlain": "Build distributed services. Minimum 3+ years of experience. Candidates must be legally authorized to work in India. Visa sponsorship is not available. This is a hybrid role.",
+  "applicationUrl": "https://jobs.ashbyhq.com/orbit/ashby-42?utm_source=board",
+  "requiredSkills": ["Python", "Distributed Systems"],
+  "preferredSkills": ["Kubernetes"],
+  "responsibilities": ["Design reliable APIs", "Improve observability"],
+  "compensation": {
+    "minimum": 900000,
+    "maximum": 2600000,
+    "currency": "INR",
+    "period": "YEAR"
+  },
+  "publishedAt": "2026-07-20T10:00:00Z",
+  "isListed": true
+}

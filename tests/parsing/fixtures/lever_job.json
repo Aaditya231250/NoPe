@@ -1,0 +1,21 @@
+{
+  "id": "lever-7",
+  "text": "Software Engineering Intern",
+  "company": "Signal Works",
+  "categories": {
+    "location": "Toronto, Canada",
+    "commitment": "Internship",
+    "team": "Platform"
+  },
+  "descriptionPlain": "Join the platform team. Class of 2027 candidates are encouraged. This is an on-site role.",
+  "lists": [
+    {
+      "text": "What you'll do",
+      "content": "Ship APIs; Add deterministic tests"
+    }
+  ],
+  "hostedUrl": "https://jobs.lever.co/signal/lever-7",
+  "applyUrl": "https://jobs.lever.co/signal/lever-7/apply",
+  "createdAt": 1784620800000,
+  "state": "published"
+}
