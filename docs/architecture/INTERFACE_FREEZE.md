@@ -121,6 +121,7 @@ Migration `0001_gate1_schema` creates the operational ledger:
 | candidate and evidence | `candidate_facts`, `project_cards`, `research_evidence` |
 | discovery and decisions | `companies`, `jobs`, `job_snapshots`, `eligibility_decisions`, `fit_scores` |
 | release and run identity | `run_releases`, `runs` |
+| real-world release gates | `release_gate_measurements` |
 | application package | `applications`, `application_questions`, `application_responses`, `application_answers` |
 | failure diagnostics | `guardrail_evaluations`, `browser_runs` |
 | side-effect certainty | `submission_attempts`, `submission_receipts` |

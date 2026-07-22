@@ -53,6 +53,12 @@ class ReleaseState(StrEnum):
     RETIRED = "retired"
 
 
+class ReleaseGateKind(StrEnum):
+    SHADOW = "shadow"
+    PILOT = "pilot"
+    RAMP = "ramp"
+
+
 class SubmissionOutcome(StrEnum):
     CONFIRMED = "confirmed"
     FAILED_BEFORE_SIDE_EFFECT = "failed_before_side_effect"

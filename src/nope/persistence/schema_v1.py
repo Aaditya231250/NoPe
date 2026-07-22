@@ -162,6 +162,29 @@ run_releases = sa.Table(
     sa.Column("retired_at", sa.DateTime(timezone=True), nullable=True),
 )
 
+release_gate_measurements = sa.Table(
+    "release_gate_measurements",
+    metadata,
+    sa.Column("measurement_id", sa.String, primary_key=True),
+    sa.Column(
+        "release_id", sa.ForeignKey("run_releases.release_id"), nullable=False, index=True
+    ),
+    sa.Column("gate", sa.String, nullable=False, index=True),
+    sa.Column("sample_ids", sa.JSON, nullable=False),
+    sa.Column("ats_sample_counts", sa.JSON, nullable=False),
+    sa.Column("scenario_labels", sa.JSON, nullable=False),
+    sa.Column("ratios", sa.JSON, nullable=False),
+    sa.Column("scalar_metrics", sa.JSON, nullable=False),
+    sa.Column("passed", sa.Boolean, nullable=False),
+    sa.Column("reason_codes", sa.JSON, nullable=False),
+    sa.Column("evaluator_version", sa.String, nullable=False),
+    sa.Column("artifact_paths", sa.JSON, nullable=False),
+    sa.Column("recorded_at", sa.DateTime(timezone=True), nullable=False),
+    sa.UniqueConstraint(
+        "release_id", "gate", "measurement_id", name="uq_release_gate_measurement"
+    ),
+)
+
 runs = sa.Table(
     "runs",
     metadata,
@@ -392,4 +415,3 @@ audit_events = sa.Table(
     sa.Column("evidence_ids", sa.JSON, nullable=False),
     sa.Column("occurred_at", sa.DateTime(timezone=True), nullable=False, index=True),
 )
-

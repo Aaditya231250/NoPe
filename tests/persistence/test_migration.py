@@ -27,6 +27,7 @@ EXPECTED_TABLES = {
     "model_calls",
     "project_cards",
     "research_evidence",
+    "release_gate_measurements",
     "run_releases",
     "runs",
     "submission_attempts",
