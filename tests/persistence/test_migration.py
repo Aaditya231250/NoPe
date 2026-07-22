@@ -7,6 +7,8 @@ import sqlalchemy as sa
 from alembic import command
 from alembic.config import Config
 
+from nope.persistence.engine import create_sqlite_engine, migrate_database
+
 pytestmark = pytest.mark.offline
 
 EXPECTED_TABLES = {
@@ -89,3 +91,20 @@ def test_v1_schema_has_no_retry_or_remediation_backdoor(tmp_path: Path) -> None:
         for table_name in table_names
         for fragment in forbidden_fragments
     )
+
+
+def test_application_migration_and_wal_files_are_owner_only(tmp_path: Path) -> None:
+    database_path = tmp_path / "private-ledger.db"
+    database_url = f"sqlite:///{database_path}"
+    migrate_database(database_url)
+    engine = create_sqlite_engine(database_url)
+    with engine.begin() as connection:
+        connection.exec_driver_sql("CREATE TABLE permission_probe (value TEXT)")
+        connection.exec_driver_sql("INSERT INTO permission_probe VALUES ('sensitive')")
+    engine.dispose()
+
+    assert database_path.stat().st_mode & 0o777 == 0o600
+    for suffix in ("-wal", "-shm"):
+        sidecar = Path(f"{database_path}{suffix}")
+        if sidecar.exists():
+            assert sidecar.stat().st_mode & 0o777 == 0o600

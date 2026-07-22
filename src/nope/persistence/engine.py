@@ -14,6 +14,20 @@ class DatabaseConfigurationError(ValueError):
     """Raised when a database URL is outside the supported local SQLite boundary."""
 
 
+def _database_path(url: sa.engine.URL) -> Path | None:
+    if url.database in {None, "", ":memory:"}:
+        return None
+    return Path(str(url.database)).resolve()
+
+
+def _secure_database_files(path: Path | None) -> None:
+    if path is None:
+        return
+    for candidate in (path, Path(f"{path}-wal"), Path(f"{path}-shm")):
+        if candidate.exists():
+            candidate.chmod(0o600)
+
+
 def create_sqlite_engine(database_url: str = DEFAULT_DATABASE_URL) -> Engine:
     """Create the one-process SQLite engine used by the operational ledger."""
 
@@ -21,6 +35,7 @@ def create_sqlite_engine(database_url: str = DEFAULT_DATABASE_URL) -> Engine:
     if url.drivername not in {"sqlite", "sqlite+pysqlite"}:
         raise DatabaseConfigurationError("NoPe V1 supports SQLite databases only")
 
+    database_path = _database_path(url)
     engine = sa.create_engine(
         url,
         connect_args={"check_same_thread": False, "timeout": 30.0},
@@ -38,6 +53,11 @@ def create_sqlite_engine(database_url: str = DEFAULT_DATABASE_URL) -> Engine:
                 cursor.execute("PRAGMA synchronous=FULL")
         finally:
             cursor.close()
+        _secure_database_files(database_path)
+
+    @event.listens_for(engine, "checkin")
+    def secure_sqlite_files(_dbapi_connection: object, _connection_record: object) -> None:
+        _secure_database_files(database_path)
 
     return engine
 
@@ -55,4 +75,4 @@ def migrate_database(
     config = Config(str(alembic_ini))
     config.set_main_option("sqlalchemy.url", database_url)
     command.upgrade(config, revision)
-
+    _secure_database_files(_database_path(sa.engine.make_url(database_url)))
