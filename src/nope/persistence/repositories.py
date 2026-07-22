@@ -15,7 +15,11 @@ from sqlalchemy.exc import IntegrityError
 from nope.contracts.candidate import CandidateFact, ProjectCard
 from nope.contracts.eligibility import EligibilityDecision
 from nope.contracts.enums import ApplicationState, ReleaseState, SubmissionOutcome
-from nope.contracts.forms import ApplicationQuestion, PreparedApplicationPackage
+from nope.contracts.forms import (
+    ApplicationQuestion,
+    FormFillAttempt,
+    PreparedApplicationPackage,
+)
 from nope.contracts.jobs import CanonicalJob, Company
 from nope.contracts.releases import (
     ReleaseGateDecision,
@@ -607,6 +611,22 @@ class SqliteLedger:
         except IntegrityError as error:
             _raise_integrity(error, "application question insert failed")
 
+    def ensure_question(self, question: ApplicationQuestion) -> None:
+        """Insert a question once, rejecting an ID collision with different content."""
+
+        row = self.connection.execute(
+            sa.select(application_questions).where(
+                application_questions.c.question_id == question.question_id
+            )
+        ).mappings().one_or_none()
+        if row is None:
+            self.insert_question(question)
+            return
+        expected = question.model_dump(mode="json")
+        observed = {key: row[key] for key in expected}
+        if _canonical_json(observed) != _canonical_json(expected):
+            raise LedgerIntegrityError("question ID collision with different observed content")
+
     def record_proposed_response(
         self,
         response: ProposedResponse,
@@ -632,6 +652,41 @@ class SqliteLedger:
             )
         except IntegrityError as error:
             _raise_integrity(error, "proposed response insert failed")
+
+    def ensure_proposed_response(
+        self,
+        response: ProposedResponse,
+        *,
+        redaction_class: str,
+    ) -> None:
+        """Insert an exact response once without masking a conflicting replay."""
+
+        row = self.connection.execute(
+            sa.select(application_responses).where(
+                application_responses.c.response_id == response.response_id
+            )
+        ).mappings().one_or_none()
+        if row is None:
+            self.record_proposed_response(response, redaction_class=redaction_class)
+            return
+        expected: dict[str, Any] = {
+            "response_id": response.response_id,
+            "application_id": response.application_id,
+            "question_id": response.question_id,
+            "value": response.value,
+            "source_kind": response.source,
+            "sensitive": response.sensitive,
+            "redaction_class": redaction_class,
+            "candidate_fact_ids": list(response.candidate_fact_ids),
+            "evidence_ids": list(response.evidence_ids),
+            "prompt_sha256": response.prompt_sha256,
+            "model_call_id": response.model_call_id,
+        }
+        observed = {key: row[key] for key in expected}
+        if _canonical_json(observed) != _canonical_json(expected):
+            raise LedgerIntegrityError("response ID collision with different exact content")
+        if _required_aware(row["created_at"]) != response.created_at:
+            raise LedgerIntegrityError("response ID collision with different creation time")
 
     def proposed_response_value(self, response_id: str) -> Any:
         row = self.connection.execute(
@@ -710,6 +765,30 @@ class SqliteLedger:
             self.connection.execute(sa.insert(guardrail_evaluations).values(**payload))
         except IntegrityError as error:
             _raise_integrity(error, "guardrail evaluation insert failed")
+
+    def ensure_guardrail_evaluation(self, evaluation: GuardrailEvaluation) -> None:
+        """Persist an immutable evaluation idempotently when its content is identical."""
+
+        row = self.connection.execute(
+            sa.select(guardrail_evaluations).where(
+                guardrail_evaluations.c.evaluation_id == evaluation.evaluation_id
+            )
+        ).mappings().one_or_none()
+        if row is None:
+            self.record_guardrail_evaluation(evaluation)
+            return
+        expected = evaluation.model_dump(mode="json", exclude={"evaluated_at"})
+        expected["guardrail_class"] = evaluation.guardrail_class.value
+        expected["reason_code"] = evaluation.reason_code.value
+        observed = {key: row[key] for key in expected}
+        if _canonical_json(observed) != _canonical_json(expected):
+            raise LedgerIntegrityError(
+                "guardrail evaluation ID collision with different content"
+            )
+        if _required_aware(row["evaluated_at"]) != evaluation.evaluated_at:
+            raise LedgerIntegrityError(
+                "guardrail evaluation ID collision with different evaluation time"
+            )
 
     def record_prepared_package(
         self,
@@ -810,6 +889,42 @@ class SqliteLedger:
             self.connection.execute(sa.insert(browser_runs).values(**values))
         except IntegrityError as error:
             _raise_integrity(error, "browser run insert failed")
+
+    def append_browser_fill_attempt(self, attempt: FormFillAttempt) -> None:
+        row = self.connection.execute(
+            sa.select(
+                browser_runs.c.application_id,
+                browser_runs.c.field_attempts,
+            ).where(browser_runs.c.browser_run_id == attempt.browser_run_id)
+        ).mappings().one_or_none()
+        if row is None:
+            raise RecordNotFoundError(
+                f"browser run not found for fill attempt: {attempt.browser_run_id}"
+            )
+        if row["application_id"] != attempt.application_id:
+            raise LedgerIntegrityError("fill attempt belongs to a different application")
+        serialized = attempt.model_dump(mode="json")
+        attempts = list(row["field_attempts"] or [])
+        existing = next(
+            (
+                item
+                for item in attempts
+                if item.get("fill_attempt_id") == attempt.fill_attempt_id
+            ),
+            None,
+        )
+        if existing is not None:
+            if _canonical_json(existing) != _canonical_json(serialized):
+                raise LedgerIntegrityError(
+                    "fill attempt ID collision with different exact content"
+                )
+            return
+        attempts.append(serialized)
+        self.connection.execute(
+            sa.update(browser_runs)
+            .where(browser_runs.c.browser_run_id == attempt.browser_run_id)
+            .values(field_attempts=attempts)
+        )
 
     def record_model_call(self, record: ModelCallRecord) -> None:
         if min(record.input_tokens, record.output_tokens, record.estimated_cost_microusd) < 0:
