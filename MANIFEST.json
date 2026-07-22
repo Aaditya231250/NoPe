@@ -1,0 +1,10 @@
+{
+  "bundle": "NoPe V1.1 Codex Build Bundle",
+  "files": {
+    "AGENTS.md": "874ffb7c732f597d6f80152073a8dc3d227e42ff15be4e269d24fd4e4622c36e",
+    "CODEX_MASTER_PROMPT.md": "6f4cb16adf9059900a8116bdd2014961365468704034cf1a851c5e7ceedb30ca",
+    "PRD.md": "78ad90186dcff3a5c549fa2d1febef06c95d7aa967344a4428b32c17a870c30a",
+    "VOICE_SPEC.md": "051124a462dea44555a13953d846218cbbc760bf9f12393a0252de978b7743cf",
+    "autonomy.example.yaml": "d2a4ebbd5156d4cf476d35a866d38a0ac4b28225ec5b54e325cb9f5f9b445d83"
+  }
+}

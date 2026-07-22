@@ -1,0 +1,83 @@
+runtime:
+  discovery_workers: 16
+  parsing_workers: 16
+  research_workers: 4
+  writing_workers: 6
+  browser_workers: 4
+  submission_workers: 4
+  queue_prefetch: 20
+  browser_context_isolation: true
+  one_active_application_per_context: true
+
+throughput:
+  target_submissions_per_hour: 100
+  hard_max_submissions_per_hour: 120
+  hard_max_submissions_per_day: 1200
+  per_ats_max_concurrency:
+    ashby: 2
+    greenhouse: 2
+    lever: 2
+    generic: 0
+  per_company_max_concurrency: 1
+
+throughput_guard:
+  evaluation_window: 25
+  reduce_workers_when:
+    browser_failure_rate_gte: 0.20
+    changed_form_rate_gte: 0.10
+    submission_uncertain_count_gte: 1
+  stop_campaign_when:
+    duplicate_risk_detected: true
+    submission_uncertain_count_gte: 2
+    incorrect_sensitive_answer_detected: true
+
+application:
+  target_total_submissions: 1000
+  maximum_applications_per_company: 2
+  minimum_fit_score: 0.72
+  skip_if_unknown_required_question: true
+  skip_if_captcha: true
+  skip_if_login_required: true
+  skip_if_sensitive_policy_missing: true
+  generic_ats_submission_enabled: false
+
+paid_ai:
+  total_budget_usd: 40
+  warning_usd: 28
+  disable_deep_research_usd: 34
+  hard_stop_usd: 40
+  stage_budgets_usd:
+    parsing_and_classification: 3
+    company_research: 8
+    fit_scoring: 5
+    application_writing: 16
+    truth_and_voice_audits: 6
+    reserve: 2
+
+tier_budgets:
+  A:
+    expected_volume: 50
+    max_ai_cost_per_application_usd: 0.30
+    deep_company_research: true
+    max_answer_rewrites: 2
+  B:
+    expected_volume: 250
+    max_ai_cost_per_application_usd: 0.06
+    deep_company_research: false
+    max_answer_rewrites: 1
+  C:
+    expected_volume: 700
+    max_ai_cost_per_application_usd: 0.015
+    deep_company_research: false
+    max_answer_rewrites: 0
+
+network:
+  ats_domains:
+    - jobs.ashbyhq.com
+    - boards.greenhouse.io
+    - job-boards.greenhouse.io
+    - jobs.lever.co
+  deny_private_ip_ranges: true
+  deny_link_local_ranges: true
+  deny_file_scheme: true
+  deny_unapproved_redirects: true

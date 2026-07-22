@@ -1,0 +1,25 @@
+.DS_Store
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Local candidate data and immutable release inputs.
+NoPe_Candidate_Calibration_Completed_v2.md
+config/autonomy.yaml
+config/*.local.yaml
+candidate_sources/private/
+*.pdf
+
+# Runtime state and browser artifacts.
+*.db
+*.db-shm
+*.db-wal
+artifacts/
+playwright-report/
+test-results/

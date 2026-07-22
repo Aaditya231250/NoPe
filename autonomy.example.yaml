@@ -1,0 +1,172 @@
+candidate:
+  legal_name: "Alex Candidate"
+  preferred_name: "Alex"
+  email: ""
+  phone: ""
+  current_city: ""
+  current_country: "India"
+  graduation_date: "2030-06-01"
+  availability_date: ""
+  linkedin_url: "https://www.linkedin.com/in/example-candidate"
+  github_url: "https://github.com/example-candidate"
+  portfolio_url: ""
+
+authorization:
+  citizenships:
+    - "India"
+  current_work_authorization_by_country:
+    India: true
+    United States: false
+    Canada: false
+    United Kingdom: false
+  requires_sponsorship_by_country:
+    India: false
+    United States: true
+    Canada: true
+    United Kingdom: true
+  allow_apply_when_sponsorship_unknown: true
+  sponsorship_unknown_allowed_tiers:
+    - A
+    - B
+
+location:
+  willing_to_relocate: true
+  allowed_countries:
+    - India
+    - United States
+    - Canada
+    - United Kingdom
+    - Singapore
+    - United Arab Emirates
+  prohibited_countries: []
+  remote_from_india_allowed: true
+  on_site_allowed: true
+  hybrid_allowed: true
+
+roles:
+  allowed_families:
+    - software_engineering
+    - backend
+    - distributed_systems
+    - infrastructure
+    - platform
+    - applied_ai
+    - llm_systems
+    - ml_systems
+    - ml_infrastructure
+    - agent_engineering
+  prohibited_families:
+    - quantitative_trading
+    - quantitative_research
+    - engineering_management
+  maximum_requested_experience_years: 2
+  tier_a_maximum_requested_experience_years: 3
+  allow_stretch_roles: true
+
+application:
+  minimum_fit_score: 0.72
+  maximum_applications_per_company: 5
+  submit_optional_cover_letter: false
+  answer_optional_questions: true
+  skip_if_unknown_required_question: true
+  skip_if_captcha: true
+  skip_if_login_required: true
+  skip_if_salary_requires_number_and_policy_missing: true
+  skip_if_legal_attestation_unknown: true
+
+salary:
+  free_text_policy: "market_competitive"
+  numeric_policy_by_country: {}
+
+demographics:
+  default: "prefer_not_to_say"
+  race_ethnicity: "asian"
+  answer_race_ethnicity_when_exact_option_available: true
+  answer_only_when_option_available: true
+
+rate_limits:
+  target_submissions_per_hour: 100
+  max_submissions_per_hour: 120
+  max_submissions_per_day: 1200
+  min_seconds_between_submissions: 10
+
+paid_ai:
+  total_budget_usd: 40
+  warning_usd: 28
+  disable_deep_research_usd: 34
+  hard_stop_usd: 40
+  stage_budgets_usd:
+    parsing_and_classification: 3
+    company_research: 8
+    fit_scoring: 5
+    application_writing: 16
+    truth_and_voice_audits: 6
+    reserve: 2
+
+campaign:
+  target_discovered_jobs: 7500
+  target_prepared_applications: 1200
+  target_submitted_applications: 1000
+
+runtime:
+  discovery_workers: 16
+  parsing_workers: 16
+  research_workers: 4
+  writing_workers: 6
+  browser_workers: 4
+  submission_workers: 4
+  initial_active_browser_workers: 1
+  initial_active_submission_workers: 1
+  queue_prefetch: 20
+  browser_context_isolation: true
+  one_active_application_per_context: true
+
+throughput:
+  per_ats_max_concurrency:
+    ashby: 2
+    greenhouse: 2
+    lever: 2
+    generic: 0
+  per_company_max_concurrency: 1
+  evaluation_window: 25
+  reduce_workers_when:
+    browser_failure_rate_gte: 0.20
+    changed_form_rate_gte: 0.10
+  stop_campaign_when:
+    duplicate_risk_detected: true
+    submission_uncertain_count_gte: 1
+    incorrect_sensitive_answer_detected: true
+    resume_hash_changed: true
+    autonomy_policy_hash_changed: true
+    paid_budget_hard_stop_reached: true
+
+tier_budgets:
+  A:
+    expected_volume: 50
+    max_ai_cost_per_application_usd: 0.30
+    deep_company_research: true
+    max_answer_rewrites: 2
+  B:
+    expected_volume: 250
+    max_ai_cost_per_application_usd: 0.06
+    deep_company_research: false
+    max_answer_rewrites: 1
+  C:
+    expected_volume: 700
+    max_ai_cost_per_application_usd: 0.015
+    deep_company_research: false
+    max_answer_rewrites: 0
+
+network:
+  pretrusted_ats_domains:
+    - jobs.ashbyhq.com
+    - boards.greenhouse.io
+    - job-boards.greenhouse.io
+    - jobs.lever.co
+  allow_provenance_admitted_public_https: true
+  deny_private_ip_ranges: true
+  deny_link_local_ranges: true
+  deny_reserved_ip_ranges: true
+  deny_file_scheme: true
+  deny_credential_bearing_urls: true
+  revalidate_redirects: true
