@@ -3,7 +3,7 @@ candidate:
   preferred_name: "Alex"
   email: ""
   phone: ""
-  current_city: ""
+  current_city: "Example City"
   current_country: "India"
   graduation_date: "2030-06-01"
   availability_date: ""
@@ -76,7 +76,15 @@ application:
 
 salary:
   free_text_policy: "market_competitive"
-  numeric_policy_by_country: {}
+  numeric_policy_by_country:
+    India: 1000000
+    United States: 100000
+    Canada: 90000
+    United Kingdom: 80000
+    European Union: 80000
+    Singapore: 90000
+    United Arab Emirates: 200000
+    Remote from India: 80000
 
 demographics:
   default: "prefer_not_to_say"
@@ -145,12 +153,12 @@ tier_budgets:
     expected_volume: 50
     max_ai_cost_per_application_usd: 0.30
     deep_company_research: true
-    max_answer_rewrites: 2
+    max_answer_rewrites: 0
   B:
     expected_volume: 250
     max_ai_cost_per_application_usd: 0.06
     deep_company_research: false
-    max_answer_rewrites: 1
+    max_answer_rewrites: 0
   C:
     expected_volume: 700
     max_ai_cost_per_application_usd: 0.015

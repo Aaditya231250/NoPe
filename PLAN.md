@@ -1,6 +1,6 @@
 # NoPe V1.1 — Architecture and Delivery Plan
 
-**Status:** Implementation active. Gate 1 was frozen at commit `5795363`; the foundation and provider/persistence waves are integrated, and the writing/audit plus browser/ATS wave is in progress.  
+**Status:** Implementation active. Gate 1 was frozen at commit `5795363`; the foundation, provider/persistence, and writing/audit waves are integrated, and the browser/ATS wave is in progress.
 **Authority:** `PRD.md`, `AGENTS.md`, `CODEX_MASTER_PROMPT.md`, `VOICE_SPEC.md`, and the hash-verified `nope_revision_pack/PLAN_AMENDMENTS_V1_1.md`.  
 **Lead:** Primary Codex agent, acting as architect and integrator.  
 **Last updated:** 2026-07-22.
@@ -36,7 +36,7 @@ Findings:
 - There was no package, test suite, fixture set, migration environment, resume, candidate source corpus, or generated dossier.
 - The directory was not a Git repository, so Gate 1 initialized it and established the baseline and interface-freeze commits before isolated worktrees.
 - Python 3.12.8 was available. Project-local dependencies are now locked through `uv`; no global tool installation is assumed.
-- `autonomy.example.yaml` now records the reviewed India-specific authorization, target locations, sponsorship, demographic, rate, and budget decisions. Contact details, current city, availability, and numeric salary remain incomplete and therefore block any real release freeze that needs them.
+- `autonomy.example.yaml` now records the reviewed India-specific authorization, current city, target locations, sponsorship, demographic, numeric salary, rate, and budget decisions. Contact details stay out of the tracked example even though the private calibration input supplies them. Availability is role-dependent (remote immediately; onsite full-time from {{AVAILABILITY_DATE}}) and must not be flattened into the single legacy date field until the role-aware resolver is implemented.
 - The hash-verified revision pack supplies the final amendments, a high-throughput config example, a 61-question fast-track questionnaire, and a 224-question full calibration questionnaire.
 - No Azure credentials are needed or requested during implementation.
 
@@ -341,7 +341,7 @@ paid_ai:
     reserve: 2
 ```
 
-Both global and stage caps are hard. Tier ceilings are also enforced: A (expected 50, $0.30/application, two rewrites, deep research), B (250, $0.06, one rewrite, no deep research), and C (700, $0.015, no rewrite, cached/minimal model use). These per-application numbers are ceilings rather than spending targets; projected-cost admission and the $40 global hard stop take precedence.
+Both global and stage caps are hard. Tier ceilings are also enforced: A (expected 50, $0.30/application, deep research), B (250, $0.06, no deep research), and C (700, $0.015, cached/minimal model use). All tiers have zero V1 answer rewrites: a single proposal is retained with every evaluation and then used or skipped. These per-application numbers are ceilings rather than spending targets; projected-cost admission and the $40 global hard stop take precedence.
 
 Questions are classified as immutable profile, autonomy policy, reusable project, reusable role-family, company-specific, or unknown/sensitive. Cache keys include candidate release, normalized intent, role family, company ID when applicable, answer-policy version, and supporting-evidence hash. Reuse never bypasses claim-level truth or current form-policy validation.
 
@@ -1138,7 +1138,7 @@ DISCOVERED -> PARSED -> FILTERED -> RESEARCHED -> SCORED
 | FORM_OPENED | FORM_MAPPED | current form signature and required questions captured |
 | FORM_OPENED | SKIPPED_MAPPING_LOW_CONFIDENCE | proposed mappings and observed/required confidence evaluations stored |
 | FORM_MAPPED | ANSWERS_PREPARED | every selected response passes claim, truth, voice, relevance, sensitivity, and policy checks |
-| FORM_MAPPED | SKIPPED_ANSWER_GUARDRAIL | rejected responses and blocking evaluations stored after bounded tier rewrites fail |
+| FORM_MAPPED | SKIPPED_ANSWER_GUARDRAIL | single rejected response and all blocking evaluations durably stored |
 | ANSWERS_PREPARED | PACKAGE_FROZEN | package hash binds release, resume, evidence, question set, answers, form signature, and expiry |
 | PACKAGE_FROZEN | SUBMISSION_FORM_OPENED | supported ATS, active release stage, isolated context, fresh package, and scheduler lease |
 | SUBMISSION_FORM_OPENED | FORM_REVALIDATED | role active; required questions/options/form signature exactly compatible with package |
@@ -1443,8 +1443,8 @@ After the required gate, type checking (`mypy` or `pyright`) and the complete te
 ## 13. Risks and decisions requiring review
 
 1. **No Git repository:** isolated worktrees and the required contract commit are impossible until Git is initialized. Proposed action after approval: initialize, make a source-baseline commit, then a separate interface-freeze commit.
-2. **Missing candidate artifacts:** the resume, repository/report links, writing samples, and confirmation of sensitive claims are absent. Implementation can build ingestion/calibration with fixtures, but no live dossier or release can be frozen truthfully yet.
-3. **Incomplete autonomy policy:** India authorization, country targets, sponsorship behavior, and the demographic policy are now explicit; contact, availability, and numeric salary values remain intentionally unknown. Unknown required values must skip applications; sponsorship alone has only the bounded-research A/B exception defined in section 5.5.
+2. **Missing candidate artifacts:** the exact resume file/hash and confirmation of the explicitly marked draft stories are absent. Implementation can build ingestion/calibration with fixtures, but no live dossier or release can be frozen truthfully yet.
+3. **Role-dependent availability:** the candidate is immediately available remotely and available for onsite full-time work from {{AVAILABILITY_DATE}}. Until form context can select the correct policy value deterministically, an ambiguous required start-date field must skip rather than flatten these into one date. Sponsorship alone has only the bounded-research A/B exception defined in section 5.5.
 4. **Pilot lifecycle:** the attended pilot runs against a policy-frozen release; only its persisted three-application evidence can advance that release to `PILOT_APPROVED` for live use.
 5. **ATS drift:** fixture tests cannot establish permanent real-form compatibility. Form signatures, shadow canaries, confirmation evidence, and fail-closed changed-form handling mitigate but cannot promise 100% reliability.
 6. **Submission ambiguity:** browser/network failure after a click can be unknowable. The terminal uncertain state and no-retry rule prioritize duplicate prevention over throughput.
@@ -1486,4 +1486,4 @@ Gate 1 is authorized with these final decisions:
 
 The two-phase form issue is resolved architecturally: preparation includes read-only form inventory because custom questions often cannot be known earlier; submission later reopens and verifies the form from a frozen package.
 
-The completed calibration input is `NoPe_Candidate_Calibration_Completed_v2.md` (SHA-256 `7968858898d2a37cbb6e737b6823b1d276e663d9911d2f9b68bce8ac75a9292e`). It is candidate input, not automatically verified evidence. The missing resume, the mismatched answer to question 59, and every item marked `CONFIRM`/`CONFIRM BEFORE PILOT` remain unresolved and ineligible for live claims until verified.
+The completed calibration input is `NoPe_Candidate_Calibration_Completed_v2.md` (SHA-256 `9a792baaab5e79e0cfee8150f5109ccc04cb0b83de86b9940b9861b9a219d8f4`). It is candidate input, not automatically verified evidence. Revision 2 resolves the current/permanent location, Canada authorization, internship-date disclosure boundary, and country-specific salary targets. The missing resume, the mismatched answer to question 59, and every item marked `CONFIRM`/`CONFIRM BEFORE PILOT` remain unresolved and ineligible for live claims until verified.
