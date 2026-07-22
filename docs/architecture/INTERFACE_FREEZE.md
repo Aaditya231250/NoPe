@@ -97,6 +97,8 @@ pilot/live mode plus a frozen release. A confirmed result requires confirmation 
 uncertain result must acknowledge that a side effect may have occurred.
 `config/capabilities.py` is the sole settings-to-capability resolver: pilot requires a
 pilot-in-progress release and live requires a pilot-approved release.
+The separate release graph forbids bypassing `DRAFT -> POLICY_FROZEN -> PILOT_IN_PROGRESS ->
+PILOT_APPROVED`; invalidated and retired releases cannot be reactivated.
 
 The campaign circuit breaker stops on the first uncertain submission, duplicate risk, an incorrect
 sensitive answer, release drift, or paid-budget hard stop. Worker promotion requires zero such
