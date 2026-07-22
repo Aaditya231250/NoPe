@@ -774,6 +774,10 @@ class SqliteLedger:
             raise LedgerIntegrityError(
                 "side-effect boundary must be committed before recording this result"
             )
+        if stored_side_effect and not result.side_effect_may_have_occurred:
+            raise LedgerIntegrityError(
+                "submission result cannot downgrade a committed side-effect boundary"
+            )
         self.connection.execute(
             sa.update(submission_attempts)
             .where(submission_attempts.c.attempt_id == result.attempt_id)

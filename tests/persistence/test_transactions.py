@@ -232,6 +232,42 @@ def test_result_failure_rolls_back_attempt_and_state_together(
         assert pending[0].classification == "safe_before_side_effect"
 
 
+def test_committed_side_effect_boundary_cannot_be_downgraded(
+    seeded_ledger_engine: Engine,
+    application_factory: Callable[..., ApplicationRecord],
+) -> None:
+    record = application_factory(state=ApplicationState.POLICY_VALIDATED)
+    intent = SubmissionIntent(
+        attempt_id="attempt-monotonic",
+        application_id=record.application_id,
+        idempotency_key=SHA_A,
+        release_sha256=SHA_B,
+        resume_sha256=SHA_A,
+        form_signature=SHA_B,
+        started_at=NOW,
+    )
+    with UnitOfWork(seeded_ledger_engine) as ledger:
+        ledger.create_application(record)
+        ledger.record_submission_intent(intent, expected_version=0, run_id="run-1")
+    with UnitOfWork(seeded_ledger_engine) as ledger:
+        assert ledger.mark_submission_side_effect_started(intent.attempt_id)
+
+    contradicted = _submission_result(
+        application_id=record.application_id,
+        attempt_id=intent.attempt_id,
+        outcome=SubmissionOutcome.FAILED_BEFORE_SIDE_EFFECT,
+        side_effect=False,
+    )
+    with pytest.raises(LedgerIntegrityError, match="cannot downgrade"):
+        with UnitOfWork(seeded_ledger_engine) as ledger:
+            ledger.record_submission_result(contradicted, run_id="run-1")
+
+    with UnitOfWork(seeded_ledger_engine) as ledger:
+        pending = ledger.pending_submission_recovery()
+        assert len(pending) == 1
+        assert pending[0].classification == "uncertain_side_effect"
+
+
 def test_crash_recovery_classifies_pre_click_and_ambiguous_attempts(
     seeded_ledger_engine: Engine,
     application_factory: Callable[..., ApplicationRecord],

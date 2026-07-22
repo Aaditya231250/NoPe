@@ -194,3 +194,34 @@ def test_reports_are_deterministic_and_never_emit_sensitive_failure_values(
     summary = first["summary_json"].read_text(encoding="utf-8")
     assert "[REDACTED:demographic:" in summary
     assert "SENSITIVE_POLICY_VALUE_MISSING" in summary
+
+
+def test_reports_redact_exact_values_for_non_response_subjects(
+    seeded_ledger_engine: Engine,
+    application_factory: Callable[..., ApplicationRecord],
+    tmp_path: Path,
+) -> None:
+    _seed_application_question(seeded_ledger_engine, application_factory)
+    evaluation = _evaluation().model_copy(
+        update={
+            "evaluation_id": "evaluation-mapping",
+            "subject_kind": "mapping",
+            "subject_id": "mapping-1",
+            "observed_value": {"private": "mapping-secret-771"},
+            "required_value": {"private": "required-secret-772"},
+            "detail": "mapping-detail-secret-773",
+        }
+    )
+    with UnitOfWork(seeded_ledger_engine) as ledger:
+        ledger.record_guardrail_evaluation(evaluation)
+
+    artifacts = generate_reports(
+        seeded_ledger_engine,
+        tmp_path / "report",
+        generated_at=NOW,
+    )
+    combined = b"\n".join(path.read_bytes() for path in artifacts.values())
+    assert b"mapping-secret-771" not in combined
+    assert b"required-secret-772" not in combined
+    assert b"mapping-detail-secret-773" not in combined
+    assert b"[REDACTED:sensitive:" in combined

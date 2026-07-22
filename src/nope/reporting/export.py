@@ -12,7 +12,7 @@ from typing import Any
 
 from sqlalchemy import Engine
 
-from nope.observability.redaction import redact_by_class, redact_mapping, redacted_marker
+from nope.observability.redaction import redact_mapping, redacted_marker
 from nope.persistence.models import FailureCluster
 from nope.persistence.repositories import SqliteLedger
 from nope.reporting.manifest import write_artifact_manifest
@@ -26,21 +26,22 @@ def _safe_failure_cluster(cluster: FailureCluster) -> dict[str, Any]:
         redaction_class = str(example.pop("redaction_class", "none"))
         if "response_value" in example:
             response_value = example.pop("response_value")
-            example["response_preview"] = redact_by_class(
-                response_value,
-                classification=redaction_class,
-                sensitive=sensitive,
+            example["response_preview"] = redacted_marker(
+                response_value, classification=redaction_class
             )
-        if sensitive or redaction_class.casefold() not in {"none", "public"}:
-            example["observed_value"] = redacted_marker(
-                example.get("observed_value"), classification=redaction_class
-            )
-            example["required_value"] = redacted_marker(
-                example.get("required_value"), classification=redaction_class
-            )
-            example["detail"] = redacted_marker(
-                example.get("detail"), classification=redaction_class
-            )
+        # Guardrail rows are deliberately exact in the ledger, but reports are a
+        # different trust boundary. Subject kinds other than ``response`` have no
+        # redaction-class foreign key, so redact these fields unconditionally.
+        evaluation_class = redaction_class if sensitive else "sensitive"
+        example["observed_value"] = redacted_marker(
+            example.get("observed_value"), classification=evaluation_class
+        )
+        example["required_value"] = redacted_marker(
+            example.get("required_value"), classification=evaluation_class
+        )
+        example["detail"] = redacted_marker(
+            example.get("detail"), classification=evaluation_class
+        )
         redacted_example = redact_mapping(example)
         if not isinstance(redacted_example, dict):
             raise TypeError("failure example redaction must preserve its mapping shape")
