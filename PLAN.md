@@ -1,6 +1,6 @@
 # NoPe V1.1 — Architecture and Delivery Plan
 
-**Status:** Implementation active. Gate 1 was frozen at commit `5795363`; the foundation, provider/persistence, and writing/audit waves are integrated, and the browser/ATS wave is in progress.
+**Status:** Offline implementation integrated. Gate 1 was frozen at commit `5795363`; the foundation, provider/persistence, writing/audit, browser/ATS, and first executable vertical slice are complete. Adversarial completion testing is in progress; shadow/pilot/live remain locked.
 **Authority:** `PRD.md`, `AGENTS.md`, `CODEX_MASTER_PROMPT.md`, `VOICE_SPEC.md`, and the hash-verified `nope_revision_pack/PLAN_AMENDMENTS_V1_1.md`.  
 **Lead:** Primary Codex agent, acting as architect and integrator.  
 **Last updated:** 2026-07-22.
