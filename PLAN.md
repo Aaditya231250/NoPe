@@ -818,6 +818,13 @@ Reason codes come from a lead-owned, versioned registry rather than free-form st
 
 V1 stops here: it reports failure clusters but has no remediation cases, policy patches, replay dispositions, secondary application passes, threshold-relaxation engine, or remediation CLI. A later campaign can use a new manually reviewed release, but V1 does not automatically reconsider a terminal application.
 
+If V1.2 is later authorized, reconsideration will create a new campaign/application identity under a
+new frozen release and reference the original response/evaluations as diagnostic input; it will not
+reopen a V1 terminal row or reuse its submission attempt. Only applications proven to have stopped
+before a submission side effect may be eligible. Confirmed and uncertain submissions remain
+permanently excluded, and immutable safety guardrails remain non-relaxable. The V1.2 migration would
+replace the V1 one-job uniqueness rule with campaign-scoped uniqueness before such a pass exists.
+
 ### 5.8 Runtime and submission contracts
 
 ```python

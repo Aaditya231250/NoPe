@@ -61,6 +61,10 @@ code/detail, evidence IDs, policy hash, evaluator version, and timestamp. Reject
 destroys the attempted answer. V1 reports these failures but does not relax a guardrail or replay a
 terminal application. A future pass requires a separately reviewed release.
 
+A future V1.2 pass must use a new campaign/application identity and campaign-scoped uniqueness; it
+cannot reopen V1 terminal state. Confirmed and uncertain submissions are ineligible for that pass,
+and immutable safety guardrails remain fixed.
+
 ## Gateway and repository ports
 
 | Port | Methods | Side-effect rule |
