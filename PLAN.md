@@ -1071,6 +1071,13 @@ Alembic migrations are authoritative. SQLite starts with `PRAGMA foreign_keys=ON
 - frozen, pilot-started, pilot-approved, invalidated, retired timestamps
 - approver/notes are local audit metadata, not external identity claims
 
+**`release_gate_measurements`**
+
+- `measurement_id TEXT PRIMARY KEY`, release foreign key, gate kind, unique labeled sample IDs
+- ATS sample counts, pilot scenario labels, exact numerator/denominator ratio metrics, scalar timing metrics
+- persisted pass/fail, reason codes, evaluator version, artifact paths, and recorded timestamp
+- shadow readiness requires the 7 Ashby / 7 Greenhouse / 6 Lever distribution plus all declared quality and timing measurements; pilot approval requires the three named scenarios and every hard zero-error/3-of-3 condition
+
 ### 7.2 Transaction and recovery rules
 
 1. Each unit of work uses `BEGIN IMMEDIATE` only around short ledger mutations; browser/model/web work occurs outside DB transactions.
