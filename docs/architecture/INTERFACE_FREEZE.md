@@ -142,6 +142,12 @@ Submission idempotency derives only from the durable application identity, so re
 or changing a package cannot produce a second key. Package/release/resume/form hashes remain
 separate pre-submit equality checks.
 
+Recovery distinguishes a crash before any durable attempt from a persisted attempt. The former may
+resume because no submission attempt exists. Once intent is durable, only a matching evidenced
+receipt yields confirmed and only an explicit `click_started=false` failure yields a known
+pre-side-effect failure; every other incomplete observation is terminal uncertain. V1 still does
+not automatically retry the known failure.
+
 Responses and guardrail evaluations deliberately remain separate records. This permits failure
 aggregation and redacted examples without mutating the original attempted value. There are no V1
 remediation, policy-patch, or replay tables.
