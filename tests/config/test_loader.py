@@ -62,6 +62,11 @@ def test_invalid_or_unknown_configuration_fails_closed(tmp_path: Path) -> None:
         load_settings(path, environment={})
 
 
+def test_invalid_safety_environment_boolean_is_a_configuration_error() -> None:
+    with pytest.raises(ConfigurationLoadError, match="invalid boolean"):
+        load_settings(environment={"SUBMISSION_ENABLED": "sometimes"})
+
+
 def test_budget_order_and_worker_isolation_are_validated(tmp_path: Path) -> None:
     path = tmp_path / "invalid.yaml"
     path.write_text(

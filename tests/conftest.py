@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import socket
 from collections.abc import Generator
 
@@ -22,6 +23,11 @@ def enforce_offline_defaults(
     monkeypatch.setenv("WEB_PROVIDER", "fixture")
     monkeypatch.setenv("SUBMISSION_ENABLED", "false")
     monkeypatch.setenv("EXTERNAL_NETWORK_ENABLED", "false")
+    for environment_key in tuple(os.environ):
+        if environment_key.startswith(
+            ("ANTHROPIC_", "AZURE_", "GOOGLE_API_", "OPENAI_")
+        ):
+            monkeypatch.delenv(environment_key, raising=False)
 
     original_connect = socket.socket.connect
 
@@ -33,4 +39,3 @@ def enforce_offline_defaults(
 
     monkeypatch.setattr(socket.socket, "connect", guarded_connect)
     yield
-

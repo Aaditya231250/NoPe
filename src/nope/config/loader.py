@@ -57,19 +57,18 @@ def load_settings(
 
     values = _read_yaml(Path(path)) if path is not None else {}
     resolved_environment = os.environ if environment is None else environment
-    for environment_key, setting_key in SAFETY_ENVIRONMENT_KEYS.items():
-        if environment_key not in resolved_environment:
-            continue
-        raw = resolved_environment[environment_key]
-        values[setting_key] = (
-            _strict_bool(raw, default=False)
-            if setting_key in {"submission_enabled", "external_network_enabled"}
-            else raw
-        )
-    if cli_overrides:
-        values = _merge(values, cli_overrides)
     try:
+        for environment_key, setting_key in SAFETY_ENVIRONMENT_KEYS.items():
+            if environment_key not in resolved_environment:
+                continue
+            raw = resolved_environment[environment_key]
+            values[setting_key] = (
+                _strict_bool(raw, default=False)
+                if setting_key in {"submission_enabled", "external_network_enabled"}
+                else raw
+            )
+        if cli_overrides:
+            values = _merge(values, cli_overrides)
         return NoPeSettings.model_validate(values)
     except (ValidationError, ValueError) as error:
         raise ConfigurationLoadError(f"configuration validation failed: {error}") from error
-
