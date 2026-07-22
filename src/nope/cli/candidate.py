@@ -21,7 +21,7 @@ from nope.candidate.resume import ResumeIngestionError, ResumeIngestor
 from nope.cli._output import emit_json, fail
 
 candidate_app = typer.Typer(no_args_is_help=True, help="Inspect private candidate inputs locally.")
-_FORCED_UNRESOLVED_QUESTION_IDS = frozenset({59})
+_FORCED_UNRESOLVED_QUESTION_IDS: frozenset[int] = frozenset()
 
 
 class _SystemClock:

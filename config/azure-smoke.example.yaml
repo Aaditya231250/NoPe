@@ -1,0 +1,7 @@
+# Intentionally contains no endpoint, deployment, or secret.
+# The smoke command requires those explicitly and still cannot submit applications.
+app_mode: shadow
+model_provider: azure
+web_provider: fixture
+submission_enabled: false
+external_network_enabled: true

@@ -86,7 +86,7 @@ def test_malformed_resume_fails_without_echoing_its_path() -> None:
     assert "resume import was rejected" in result.stderr
 
 
-def test_calibration_status_forces_q59_unresolved_and_never_prints_answers() -> None:
+def test_calibration_status_reports_unresolved_markers_and_never_prints_answers() -> None:
     completed = FIXTURES / "calibration_completed.md"
     catalog = FIXTURES / "calibration_catalog.md"
     arguments = [
@@ -105,14 +105,14 @@ def test_calibration_status_forces_q59_unresolved_and_never_prints_answers() -> 
     assert first.stdout == second.stdout
     payload = json.loads(first.stdout)
     assert payload["confirmed_for_pilot"] is False
-    assert payload["unresolved_question_ids"] == [2, 59]
-    assert payload["question_ids_by_status"]["unresolved"] == [59]
+    assert payload["unresolved_question_ids"] == [2]
+    assert payload["question_ids_by_status"]["unresolved"] == []
     assert payload["question_ids_by_status"]["confirm_required"] == [2]
     assert payload["status_counts"] == {
         "confirm_before_pilot": 0,
         "confirm_required": 1,
-        "unresolved": 1,
-        "unverified_input": 1,
+        "unresolved": 0,
+        "unverified_input": 2,
     }
     assert len(payload["source_sha256"]) == 64
     assert len(payload["catalog_sha256"]) == 64

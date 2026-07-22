@@ -35,6 +35,8 @@ uncertain-recovery gateway calls. Reports contain redacted markers instead of ex
 - Exact response-before-evaluation persistence for writing and browser failures.
 - Guardrail registry distinguishing immutable safety from new-release-only thresholds.
 - Mock model, fixture web, fake submission, guarded external provider seams, and call counters.
+- DNS-pinned, TLS-verified Azure Responses transport plus an explicit submit-disabled one-to-six
+  probe command; no credentials are read unless the operator acknowledges a paid smoke call.
 - Candidate calibration/provenance, voice profile, discovery/parsers, eligibility, ranking, research,
   cost/rate policy, grounded writing, and deterministic critics.
 - Ashby, Greenhouse, and Lever inventory/fill adapters; generic ATS remains read-only.
@@ -58,15 +60,17 @@ network, package/resume integrity, duplicate prevention, and uncertainty rules n
 ```text
 ruff check .                                                    passed
 mypy --strict src                                               passed
-pytest -m offline                                               436 passed
+pytest -m offline                                               444 passed
 python -m nope doctor --assert-no-paid-ai --assert-submit-disabled  passed
 ```
 
-The 436 tests include 22 cross-boundary adversarial cases. No shadow, pilot, live submission,
-public network, Azure credential, or paid model call was used.
+The 444 tests include 22 cross-boundary adversarial cases. Azure endpoint DNS and TLS were checked
+without credentials; no Azure model response, paid model call, shadow application, pilot, or live
+submission was used.
 
 ## Not yet authorized
 
-Shadow, pilot, and live modes are deliberately unavailable from `nope run`. Candidate readiness
-also remains blocked by the exact resume file/hash, the mismatched questionnaire answer 59, and all
-explicit `CONFIRM` items. See `KNOWN_RISKS.md` for the operational limitations.
+Shadow, pilot, and live modes are deliberately unavailable from `nope run`. The resume file/hash
+and public source revisions are now frozen, and questionnaire 59 is corrected. Candidate readiness
+remains blocked by six personal stories marked `CONFIRM`; the Azure smoke additionally needs the
+key and exact deployment names. See `KNOWN_RISKS.md` for the operational limitations.

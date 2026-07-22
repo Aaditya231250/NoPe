@@ -13,6 +13,7 @@ from nope.cli.candidate import candidate_app
 from nope.cli.discovery import discovery_app
 from nope.cli.doctor import doctor_payload
 from nope.cli.inspection import ledger_app, release_app
+from nope.cli.model import model_app
 from nope.cli.safety import safety_app
 from nope.config.loader import ConfigurationLoadError, load_settings
 from nope.contracts.enums import RuntimeMode
@@ -26,6 +27,7 @@ DEFAULT_OFFLINE_OUTPUT = Path("artifacts/offline-run")
 app.add_typer(candidate_app, name="candidate")
 app.add_typer(discovery_app, name="discovery")
 app.add_typer(ledger_app, name="ledger")
+app.add_typer(model_app, name="model")
 app.add_typer(release_app, name="release")
 app.add_typer(safety_app, name="safety")
 

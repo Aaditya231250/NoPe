@@ -68,11 +68,11 @@ def test_model_sdks_are_only_imported_by_model_gateway_adapters() -> None:
     assert violations == {}
 
 
-def test_web_clients_are_only_imported_by_web_gateway_adapters() -> None:
+def test_http_clients_are_only_imported_by_gateway_adapters() -> None:
     violations: dict[str, list[str]] = {}
     for path in SOURCE.rglob("*.py"):
         relative_parts = path.relative_to(SOURCE).parts
-        if relative_parts[:2] == ("providers", "web"):
+        if relative_parts[:2] in {("providers", "web"), ("providers", "model")}:
             continue
         forbidden = sorted(
             imported for imported in imports_for(path) if _matches(imported, WEB_CLIENT_IMPORTS)

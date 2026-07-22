@@ -10,12 +10,17 @@ from nope.providers.model.azure import (
     AzureTransportFailure,
     AzureTransportResponse,
 )
+from nope.providers.model.azure_responses import (
+    AzureResponsesTransport,
+    PinnedHttpsJsonClient,
+)
 from nope.providers.model.mock import MockFailure, MockModelGateway
 
 __all__ = [
     "AuditedModelGateway",
     "AzureCompatibleModelGateway",
     "AzureCompatibleTransport",
+    "AzureResponsesTransport",
     "AzureTransportFailure",
     "AzureTransportResponse",
     "InMemoryModelCallAuditSink",
@@ -23,4 +28,5 @@ __all__ = [
     "MockModelGateway",
     "ModelCallAuditRecord",
     "ModelCallAuditSink",
+    "PinnedHttpsJsonClient",
 ]
