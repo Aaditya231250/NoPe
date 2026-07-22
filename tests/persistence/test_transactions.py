@@ -19,6 +19,8 @@ from nope.persistence.models import (
 from nope.persistence.repositories import ConcurrencyConflictError, LedgerIntegrityError
 from nope.persistence.schema_v1 import applications, audit_events, submission_receipts
 from nope.persistence.uow import UnitOfWork
+from nope.runtime.engine import RuntimeStateEngine
+from nope.runtime.package_freezer import freeze_application_package
 
 pytestmark = pytest.mark.offline
 
@@ -266,6 +268,54 @@ def test_committed_side_effect_boundary_cannot_be_downgraded(
         pending = ledger.pending_submission_recovery()
         assert len(pending) == 1
         assert pending[0].classification == "uncertain_side_effect"
+
+
+def test_package_attach_and_state_edge_commit_atomically(
+    seeded_ledger_engine: Engine,
+    application_factory: Callable[..., ApplicationRecord],
+) -> None:
+    record = application_factory(state=ApplicationState.ANSWERS_PREPARED)
+    package = freeze_application_package(
+        package_id="package-1",
+        application_id=record.application_id,
+        job_id=record.job_id,
+        release_sha256=SHA_B,
+        resume_sha256=record.resume_sha256,
+        policy_sha256=record.policy_sha256,
+        evidence_bundle_sha256=SHA_A,
+        inspected_form_signature=SHA_B,
+        question_ids=("question-1",),
+        selected_answer_ids=("answer-1",),
+        prepared_at=NOW + timedelta(seconds=1),
+        expires_at=NOW + timedelta(hours=1),
+    )
+    with UnitOfWork(seeded_ledger_engine) as ledger:
+        ledger.create_application(record)
+
+    with UnitOfWork(seeded_ledger_engine, run_id="run-1") as ledger:
+        assert (
+            ledger.record_prepared_package(
+                package,
+                artifact_path="artifacts/package-1.json",
+                expected_version=0,
+                run_id="run-1",
+            )
+            == 1
+        )
+        RuntimeStateEngine(ledger).transition(
+            application_id=record.application_id,
+            to_state=ApplicationState.PACKAGE_FROZEN,
+            reason_code="PACKAGE_FROZEN",
+            occurred_at=NOW + timedelta(seconds=2),
+        )
+
+    with UnitOfWork(seeded_ledger_engine) as ledger:
+        stored = ledger.get_application(record.application_id)
+        assert stored.current_state is ApplicationState.PACKAGE_FROZEN
+        assert stored.package_sha256 == package.package_sha256
+        assert stored.form_signature == package.inspected_form_signature
+        assert stored.package_artifact_path == "artifacts/package-1.json"
+        assert stored.version == 2
 
 
 def test_crash_recovery_classifies_pre_click_and_ambiguous_attempts(

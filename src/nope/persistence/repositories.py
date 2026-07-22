@@ -15,7 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from nope.contracts.candidate import CandidateFact, ProjectCard
 from nope.contracts.eligibility import EligibilityDecision
 from nope.contracts.enums import ApplicationState, ReleaseState, SubmissionOutcome
-from nope.contracts.forms import ApplicationQuestion
+from nope.contracts.forms import ApplicationQuestion, PreparedApplicationPackage
 from nope.contracts.jobs import CanonicalJob, Company
 from nope.contracts.releases import (
     ReleaseGateDecision,
@@ -710,6 +710,92 @@ class SqliteLedger:
             self.connection.execute(sa.insert(guardrail_evaluations).values(**payload))
         except IntegrityError as error:
             _raise_integrity(error, "guardrail evaluation insert failed")
+
+    def record_prepared_package(
+        self,
+        package: PreparedApplicationPackage,
+        *,
+        artifact_path: str,
+        expected_version: int,
+        run_id: str,
+    ) -> int:
+        """Attach a package before runtime accepts its separately verified state edge."""
+
+        row = self.connection.execute(
+            sa.select(
+                applications.c.application_id,
+                applications.c.job_id,
+                applications.c.current_state,
+                applications.c.resume_sha256,
+                applications.c.policy_sha256,
+                applications.c.version,
+                run_releases.c.release_sha256,
+            )
+            .join(
+                run_releases,
+                run_releases.c.release_id == applications.c.release_id,
+            )
+            .where(applications.c.application_id == package.application_id)
+        ).mappings().one_or_none()
+        if row is None:
+            raise RecordNotFoundError(
+                f"application not found for package: {package.application_id}"
+            )
+        if (
+            row["job_id"] != package.job_id
+            or row["resume_sha256"] != package.resume_sha256
+            or row["policy_sha256"] != package.policy_sha256
+            or row["release_sha256"] != package.release_sha256
+        ):
+            raise LedgerIntegrityError(
+                "prepared package identity or frozen hashes differ from the application"
+            )
+        if (
+            row["current_state"] != ApplicationState.ANSWERS_PREPARED.value
+            or row["version"] != expected_version
+        ):
+            raise ConcurrencyConflictError(
+                "prepared package requires the expected ANSWERS_PREPARED version"
+            )
+        result = self.connection.execute(
+            sa.update(applications)
+            .where(
+                applications.c.application_id == package.application_id,
+                applications.c.current_state == ApplicationState.ANSWERS_PREPARED.value,
+                applications.c.version == expected_version,
+            )
+            .values(
+                package_sha256=package.package_sha256,
+                form_signature=package.inspected_form_signature,
+                package_artifact_path=artifact_path,
+                package_expires_at=package.expires_at,
+                version=applications.c.version + 1,
+                updated_at=package.prepared_at,
+            )
+        )
+        if result.rowcount != 1:
+            raise ConcurrencyConflictError("application changed while attaching package")
+        self.append_audit_event(
+            AuditEventRecord(
+                event_id=f"package-{uuid4()}",
+                run_id=run_id,
+                application_id=package.application_id,
+                job_id=package.job_id,
+                event_type="prepared_package_attached",
+                severity="info",
+                actor="runtime",
+                reason_code="PACKAGE_HASH_RECORDED",
+                details={
+                    "package_id": package.package_id,
+                    "package_sha256": package.package_sha256,
+                    "form_signature": package.inspected_form_signature,
+                    "expected_version": expected_version,
+                },
+                evidence_ids=(),
+                occurred_at=package.prepared_at,
+            )
+        )
+        return expected_version + 1
 
     # Browser, model-cost, and audit records ----------------------------
     def record_browser_run(self, record: BrowserRunRecord) -> None:
