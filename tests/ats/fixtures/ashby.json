@@ -1,0 +1,11 @@
+{
+  "final_url": "http://localhost:8000/ashby/job-1",
+  "form_locator": "#ashby-form",
+  "fields": [
+    {"stable_key": "first_name", "locator_key": "#first", "label": "First name", "kind": "text", "required": true},
+    {"stable_key": "email", "locator_key": "#email", "label": "Email", "kind": "email", "required": true},
+    {"stable_key": "why_here", "locator_key": "#why", "label": "Why do you want to work here?", "kind": "textarea", "required": true}
+  ],
+  "page_text": "Apply for this role",
+  "submit_locator": "#submit"
+}
