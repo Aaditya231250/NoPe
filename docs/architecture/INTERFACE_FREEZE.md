@@ -95,6 +95,8 @@ Runtime capabilities are mutually constrained: offline fixture mode grants no ex
 paid AI, or submission; shadow cannot submit; pilot must be attended; and submission requires a
 pilot/live mode plus a frozen release. A confirmed result requires confirmation evidence. An
 uncertain result must acknowledge that a side effect may have occurred.
+`config/capabilities.py` is the sole settings-to-capability resolver: pilot requires a
+pilot-in-progress release and live requires a pilot-approved release.
 
 The campaign circuit breaker stops on the first uncertain submission, duplicate risk, an incorrect
 sensitive answer, release drift, or paid-budget hard stop. Worker promotion requires zero such
