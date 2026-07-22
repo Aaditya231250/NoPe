@@ -111,6 +111,8 @@ policy thresholds that can change only in a new frozen release. Non-relaxable ru
 truth, verified legal/sensitive answers, resume hash integrity, CAPTCHA and login handling,
 duplicate prevention, uncertain retry, network/model/submission capability gates, and the generic
 ATS submit ban. Unknown guardrail IDs fail closed.
+Guardrail evaluations use the versioned `GuardrailReasonCode` enum rather than arbitrary reason
+strings, which keeps failure clusters stable across adapters and reporting runs.
 
 ## SQLite and Alembic schema
 

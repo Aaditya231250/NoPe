@@ -3,6 +3,8 @@ from __future__ import annotations
 from nope.contracts.enums import GuardrailClass
 from nope.contracts.runtime import GuardrailDefinition
 
+GUARDRAIL_REASON_REGISTRY_VERSION = "1.1"
+
 
 def _immutable(guardrail_id: str, stage: str, description: str) -> GuardrailDefinition:
     return GuardrailDefinition(

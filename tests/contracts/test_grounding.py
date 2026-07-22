@@ -5,7 +5,12 @@ from datetime import UTC, datetime
 import pytest
 from pydantic import ValidationError
 
-from nope.contracts.enums import AnswerDecision, ClaimType, GuardrailClass
+from nope.contracts.enums import (
+    AnswerDecision,
+    ClaimType,
+    GuardrailClass,
+    GuardrailReasonCode,
+)
 from nope.contracts.writing import (
     GroundedAnswer,
     GroundedClaim,
@@ -97,7 +102,7 @@ def test_failed_response_and_exact_guardrail_reason_are_preservable() -> None:
         passed=False,
         observed_value={"unsupported_claims": ["global launch"]},
         required_value={"unsupported_claims": []},
-        reason_code="UNSUPPORTED_CANDIDATE_CLAIM",
+        reason_code=GuardrailReasonCode.ANSWER_UNSUPPORTED_CLAIM,
         detail="No verified candidate fact supports the scope of the claim.",
         policy_sha256=SHA,
         evaluator_version="gate1",
@@ -107,5 +112,4 @@ def test_failed_response_and_exact_guardrail_reason_are_preservable() -> None:
     assert response.value == "I led a global launch."
     assert rejection.subject_id == response.response_id
     assert rejection.passed is False
-    assert rejection.reason_code == "UNSUPPORTED_CANDIDATE_CLAIM"
-
+    assert rejection.reason_code is GuardrailReasonCode.ANSWER_UNSUPPORTED_CLAIM

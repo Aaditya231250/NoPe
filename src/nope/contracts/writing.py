@@ -5,7 +5,12 @@ from typing import Literal
 from pydantic import AwareDatetime, model_validator
 
 from nope.contracts.base import Confidence, ContractModel, JsonPayload, Score, Sha256
-from nope.contracts.enums import AnswerDecision, ClaimType, GuardrailClass
+from nope.contracts.enums import (
+    AnswerDecision,
+    ClaimType,
+    GuardrailClass,
+    GuardrailReasonCode,
+)
 
 
 class ProposedResponse(ContractModel):
@@ -85,10 +90,9 @@ class GuardrailEvaluation(ContractModel):
     passed: bool
     observed_value: JsonPayload
     required_value: JsonPayload
-    reason_code: str
+    reason_code: GuardrailReasonCode
     detail: str
     evidence_ids: tuple[str, ...] = ()
     policy_sha256: Sha256
     evaluator_version: str
     evaluated_at: AwareDatetime
-

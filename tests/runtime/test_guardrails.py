@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import pytest
 
+from nope.contracts.enums import GuardrailReasonCode
 from nope.runtime.guardrails import (
+    GUARDRAIL_REASON_REGISTRY_VERSION,
     GUARDRAIL_REGISTRY,
     IMMUTABLE_GUARDRAILS,
     guardrail_definition,
@@ -29,3 +31,9 @@ def test_release_quality_change_requires_new_release() -> None:
 def test_unknown_guardrail_fails_closed() -> None:
     with pytest.raises(KeyError, match="unknown guardrail"):
         guardrail_definition("not.registered")
+
+
+def test_reason_code_registry_is_versioned_and_unique() -> None:
+    values = [reason.value for reason in GuardrailReasonCode]
+    assert GUARDRAIL_REASON_REGISTRY_VERSION == "1.1"
+    assert len(values) == len(set(values))
