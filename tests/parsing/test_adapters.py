@@ -16,6 +16,7 @@ from nope.parsing import (
     parser_capability,
     parser_for,
 )
+from nope.parsing.extract import explicit_remote_policy
 
 pytestmark = pytest.mark.offline
 
@@ -148,6 +149,18 @@ def test_malformed_page_has_typed_blocking_failure() -> None:
     assert result.job is None
     assert result.evidence == ()
     assert any(issue.blocking and issue.code == "no_parseable_job_data" for issue in result.issues)
+
+
+@pytest.mark.parametrize(
+    "description",
+    (
+        "This is not a hybrid role.",
+        "The position is not fully remote.",
+        "This is not an on-site role.",
+    ),
+)
+def test_negated_workplace_language_remains_unknown(description: str) -> None:
+    assert explicit_remote_policy((), description) is None
 
 
 @pytest.mark.parametrize(

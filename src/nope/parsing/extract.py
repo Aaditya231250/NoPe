@@ -301,11 +301,23 @@ def enrich_from_description(fields: RawJobFields) -> RawJobFields:
 
 def explicit_remote_policy(locations: Iterable[str], description: str) -> str | None:
     combined = " ".join((*locations, description)).casefold()
-    if re.search(r"\bfully\s+remote\b|\bremote(?:-|\s+)only\b", combined):
+    remote_match = re.search(r"\bfully\s+remote\b|\bremote(?:-|\s+)only\b", combined)
+    remote_negated = re.search(
+        r"\b(?:not|isn't|is\s+not)\s+(?:a\s+)?(?:fully\s+)?remote\b|\bno\s+remote\b",
+        combined,
+    )
+    if remote_match and not remote_negated:
         return "remote"
-    if re.search(r"\bhybrid\b", combined):
+    hybrid_match = re.search(r"\bhybrid\b", combined)
+    hybrid_negated = re.search(r"\b(?:not|isn't|is\s+not)\s+(?:a\s+)?hybrid\b", combined)
+    if hybrid_match and not hybrid_negated:
         return "hybrid"
-    if re.search(r"\bon(?:-|\s+)site\b|\bin(?:-|\s+)office\b", combined):
+    onsite_match = re.search(r"\bon(?:-|\s+)site\b|\bin(?:-|\s+)office\b", combined)
+    onsite_negated = re.search(
+        r"\b(?:not|isn't|is\s+not)\s+(?:an?\s+)?(?:on(?:-|\s+)site|in(?:-|\s+)office)\b",
+        combined,
+    )
+    if onsite_match and not onsite_negated:
         return "on_site"
     return None
 
