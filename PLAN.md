@@ -32,11 +32,11 @@ autonomy.example.yaml
 
 Findings:
 
-- At initial inspection all five bundle hashes matched `MANIFEST.json`. `autonomy.example.yaml` was subsequently modified outside this plan edit and now differs from its manifest hash; the change is preserved and must be reviewed/re-baselined before the source-baseline commit.
+- At initial inspection all five bundle hashes matched `MANIFEST.json`. `autonomy.example.yaml` was subsequently updated with the operator's reviewed campaign decisions and intentionally differs from the immutable source-bundle manifest; Git now records that provenance without rewriting the original manifest.
 - There was no package, test suite, fixture set, migration environment, resume, candidate source corpus, or generated dossier.
 - The directory was not a Git repository, so Gate 1 initialized it and established the baseline and interface-freeze commits before isolated worktrees.
 - Python 3.12.8 was available. Project-local dependencies are now locked through `uv`; no global tool installation is assumed.
-- `autonomy.example.yaml` deliberately leaves contact, location, authorization, salary, and availability values incomplete. They must remain unknown until the user supplies and freezes them.
+- `autonomy.example.yaml` now records the reviewed India-specific authorization, target locations, sponsorship, demographic, rate, and budget decisions. Contact details, current city, availability, and numeric salary remain incomplete and therefore block any real release freeze that needs them.
 - The hash-verified revision pack supplies the final amendments, a high-throughput config example, a 61-question fast-track questionnaire, and a 224-question full calibration questionnaire.
 - No Azure credentials are needed or requested during implementation.
 
@@ -1444,7 +1444,7 @@ After the required gate, type checking (`mypy` or `pyright`) and the complete te
 
 1. **No Git repository:** isolated worktrees and the required contract commit are impossible until Git is initialized. Proposed action after approval: initialize, make a source-baseline commit, then a separate interface-freeze commit.
 2. **Missing candidate artifacts:** the resume, repository/report links, writing samples, and confirmation of sensitive claims are absent. Implementation can build ingestion/calibration with fixtures, but no live dossier or release can be frozen truthfully yet.
-3. **Incomplete autonomy policy:** contact, authorization, salary, and allowed-country decisions remain intentionally unknown. Unknown required values must skip applications; sponsorship alone has only the bounded-research A/B exception defined in section 5.5.
+3. **Incomplete autonomy policy:** India authorization, country targets, sponsorship behavior, and the demographic policy are now explicit; contact, availability, and numeric salary values remain intentionally unknown. Unknown required values must skip applications; sponsorship alone has only the bounded-research A/B exception defined in section 5.5.
 4. **Pilot lifecycle:** the attended pilot runs against a policy-frozen release; only its persisted three-application evidence can advance that release to `PILOT_APPROVED` for live use.
 5. **ATS drift:** fixture tests cannot establish permanent real-form compatibility. Form signatures, shadow canaries, confirmation evidence, and fail-closed changed-form handling mitigate but cannot promise 100% reliability.
 6. **Submission ambiguity:** browser/network failure after a click can be unknowable. The terminal uncertain state and no-retry rule prioritize duplicate prevention over throughput.
