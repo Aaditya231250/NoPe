@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import cast
 
 from nope.ats.base import ATSAdapter
 from nope.ats.models import (
@@ -14,12 +15,14 @@ from nope.ats.models import (
 )
 from nope.browser.errors import SubmissionTransportError
 from nope.browser.interfaces import BrowserSession, NavigationGuard
+from nope.contracts.base import JsonPayload
 from nope.contracts.enums import ATSKind, RuntimeMode
-from nope.contracts.forms import FieldMapping, PreparedApplicationPackage
+from nope.contracts.forms import FieldMapping
 from nope.contracts.gateway import OpenFormRequest
 from nope.contracts.runtime import RuntimeCapabilities, SubmissionCommand
 from nope.contracts.writing import ProposedResponse
 from nope.runtime.hashing import sha256_contract
+from nope.runtime.package_freezer import freeze_application_package
 
 NOW = datetime(2026, 7, 22, 12, tzinfo=UTC)
 
@@ -196,7 +199,9 @@ def plan_for(
         selected = mapping.model_copy(update={"answer_id": answer_id})
         mappings.append(selected)
         field = fields_by_locator[mapping.locator_key]
-        value: object = {
+        value = cast(
+            JsonPayload,
+            {
             "email": "candidate@example.test",
             "first_name": "Alex",
             "last_name": "Jain",
@@ -204,7 +209,8 @@ def plan_for(
             "sponsorship": "Yes",
             "demographic_race": "Asian",
             "resume": str(upload_path) if upload_path else "/fixture/resume.pdf",
-        }.get(mapping.semantic_key, "fixture answer")
+            }.get(mapping.semantic_key, "fixture answer"),
+        )
         response = ProposedResponse(
             response_id=h(f"response-{index}"),
             application_id="application-1",
@@ -234,7 +240,7 @@ def plan_for(
         if bindings and bindings[0].mapping.semantic_key == "resume"
         else h("resume")
     )
-    package = PreparedApplicationPackage(
+    package = freeze_application_package(
         package_id="package-1",
         application_id="application-1",
         job_id="job-1",
@@ -245,7 +251,6 @@ def plan_for(
         inspected_form_signature=form_map.form_signature,
         question_ids=tuple(question.question_id for question in form_map.questions),
         selected_answer_ids=tuple(selected_answer_ids),
-        package_sha256=h("package"),
         prepared_at=now,
         expires_at=expires_at or now + timedelta(hours=1),
     )

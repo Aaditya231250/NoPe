@@ -22,6 +22,7 @@ from nope.contracts.gateway import (
     InspectFormRequest,
 )
 from nope.contracts.writing import ProposedResponse
+from nope.runtime.package_freezer import package_content_sha256
 
 from .helpers import (
     NOW,
@@ -204,10 +205,14 @@ async def test_prepared_semantic_mapping_is_reused_without_model_call_during_fil
         model_call_id="model-call-preparation",
         created_at=NOW,
     )
+    changed_package = base_plan.package.model_copy(
+        update={"selected_answer_ids": ("answer-custom",)}
+    )
+    changed_package = changed_package.model_copy(
+        update={"package_sha256": package_content_sha256(changed_package)}
+    )
     plan = FrozenFillPlan(
-        package=base_plan.package.model_copy(
-            update={"selected_answer_ids": ("answer-custom",)}
-        ),
+        package=changed_package,
         form_map=base_plan.form_map.model_copy(
             update={
                 "mappings": (mapping,),
@@ -238,6 +243,21 @@ async def test_prepared_semantic_mapping_is_reused_without_model_call_during_fil
             None,
         )
     ]
+
+
+def test_frozen_package_store_rejects_content_tampering() -> None:
+    observed = snapshot(ATSKind.ASHBY)
+    plan = plan_for(AshbyAdapter(), observed)
+    tampered = plan.model_copy(
+        update={
+            "package": plan.package.model_copy(
+                update={"selected_answer_ids": ("unfrozen-answer",)}
+            )
+        }
+    )
+
+    with pytest.raises(ValueError, match="self-hash"):
+        InMemoryFrozenPackageStore((tampered,))
 
 
 @pytest.mark.asyncio

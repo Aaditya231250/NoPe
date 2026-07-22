@@ -3,6 +3,7 @@ from __future__ import annotations
 from nope.ats.models import FrozenFillPlan
 from nope.contracts.forms import ApplicationQuestion, FormFillAttempt
 from nope.contracts.writing import GuardrailEvaluation, ProposedResponse
+from nope.runtime.package_freezer import package_hash_matches
 
 
 class InMemoryFrozenPackageStore:
@@ -12,6 +13,8 @@ class InMemoryFrozenPackageStore:
             self.add(plan)
 
     def add(self, plan: FrozenFillPlan) -> None:
+        if not package_hash_matches(plan.package):
+            raise ValueError("frozen package content does not match its self-hash")
         package_hash = plan.package.package_sha256
         current = self._plans.get(package_hash)
         if current is not None and current != plan:

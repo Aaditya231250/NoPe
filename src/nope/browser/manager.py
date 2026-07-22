@@ -31,6 +31,7 @@ from nope.contracts.gateway import (
 from nope.contracts.writing import GuardrailEvaluation, ProposedResponse
 from nope.ports.clock import Clock
 from nope.runtime.hashing import sha256_contract
+from nope.runtime.package_freezer import package_hash_matches
 
 
 @dataclass(slots=True)
@@ -244,6 +245,11 @@ class BrowserManager:
         return run
 
     def _validate_plan_request(self, request: FillFormRequest, plan: FrozenFillPlan) -> None:
+        if not package_hash_matches(plan.package):
+            raise BrowserSafetyError(
+                "PACKAGE_CONTENT_TAMPERED",
+                "stored package content does not match its frozen self-hash",
+            )
         if plan.package.application_id != request.application_id:
             raise BrowserSafetyError("PACKAGE_APPLICATION_DRIFT", "package belongs to another app")
         if plan.package.package_sha256 != request.package_sha256:
