@@ -1,0 +1,36 @@
+{
+  "intent": "company_role_motivation",
+  "answer": "Acme builds reliable storage systems. I want to work on reliable storage. I built a deterministic queue processor.",
+  "claims": [
+    {
+      "claim_id": "claim-company",
+      "claim_text": "Acme builds reliable storage systems.",
+      "start_offset": 0,
+      "end_offset": 37,
+      "claim_type": "company_fact",
+      "candidate_fact_ids": [],
+      "company_evidence_ids": ["company-evidence-1"],
+      "confidence": 0.9
+    },
+    {
+      "claim_id": "claim-motivation",
+      "claim_text": "I want to work on reliable storage.",
+      "start_offset": 38,
+      "end_offset": 73,
+      "claim_type": "motivation",
+      "candidate_fact_ids": [],
+      "company_evidence_ids": [],
+      "confidence": 0.9
+    },
+    {
+      "claim_id": "claim-candidate",
+      "claim_text": "I built a deterministic queue processor.",
+      "start_offset": 74,
+      "end_offset": 114,
+      "claim_type": "candidate_fact",
+      "candidate_fact_ids": ["fact-queue"],
+      "company_evidence_ids": [],
+      "confidence": 0.95
+    }
+  ]
+}
