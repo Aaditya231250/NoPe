@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -14,11 +15,14 @@ from nope.cli.doctor import doctor_payload
 from nope.cli.inspection import ledger_app, release_app
 from nope.cli.safety import safety_app
 from nope.config.loader import ConfigurationLoadError, load_settings
+from nope.contracts.enums import RuntimeMode
 from nope.persistence.engine import DEFAULT_DATABASE_URL, create_sqlite_engine, migrate_database
 from nope.reporting.export import generate_reports
+from nope.runtime.vertical_slice import run_offline_vertical_slice
 
 app = typer.Typer(no_args_is_help=True, help="NoPe local campaign engine.")
 DEFAULT_REPORT_OUTPUT = Path("artifacts/report")
+DEFAULT_OFFLINE_OUTPUT = Path("artifacts/offline-run")
 app.add_typer(candidate_app, name="candidate")
 app.add_typer(discovery_app, name="discovery")
 app.add_typer(ledger_app, name="ledger")
@@ -29,6 +33,69 @@ app.add_typer(safety_app, name="safety")
 @app.callback()
 def main() -> None:
     """NoPe local campaign engine."""
+
+
+class _SystemClock:
+    def now(self) -> datetime:
+        return datetime.now(UTC)
+
+
+@app.command("run")
+def run_campaign(
+    mode: Annotated[RuntimeMode, typer.Option("--mode")] = RuntimeMode.OFFLINE_FIXTURE,
+    output: Annotated[Path, typer.Option("--output")] = DEFAULT_OFFLINE_OUTPUT,
+    database_url: Annotated[str | None, typer.Option("--database-url")] = None,
+    config: Annotated[
+        Path | None, typer.Option("--config", exists=True, dir_okay=False)
+    ] = None,
+) -> None:
+    """Run the executable offline proof; networked campaign modes remain locked."""
+
+    if mode is not RuntimeMode.OFFLINE_FIXTURE:
+        typer.echo(
+            "FAILED: only offline_fixture is enabled; shadow/pilot/live require later gates",
+            err=True,
+        )
+        raise typer.Exit(code=2)
+    try:
+        settings = load_settings(config)
+    except ConfigurationLoadError as error:
+        typer.echo(f"FAILED: {error}", err=True)
+        raise typer.Exit(code=1) from error
+    safety = settings.safety()
+    if any(
+        (
+            safety.model_provider != "mock",
+            safety.web_provider != "fixture",
+            safety.submission_enabled,
+            safety.external_network_enabled,
+        )
+    ):
+        typer.echo(
+            "FAILED: offline run requires mock/fixture/no-network/no-submit settings",
+            err=True,
+        )
+        raise typer.Exit(code=2)
+    if output.exists():
+        typer.echo("FAILED: output path already exists; choose a new --output", err=True)
+        raise typer.Exit(code=2)
+    output.mkdir(parents=True, mode=0o700)
+    resolved_database_url = database_url or f"sqlite:///{(output / 'nope.db').resolve()}"
+    migrate_database(resolved_database_url)
+    engine = create_sqlite_engine(resolved_database_url)
+    try:
+        result = asyncio.run(run_offline_vertical_slice(engine, output, _SystemClock()))
+    finally:
+        engine.dispose()
+    typer.echo(
+        json.dumps(
+            {
+                "database_url": resolved_database_url,
+                **result.model_dump(mode="json"),
+            },
+            sort_keys=True,
+        )
+    )
 
 
 @app.command()
