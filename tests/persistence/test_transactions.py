@@ -1,0 +1,265 @@
+from __future__ import annotations
+
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
+from threading import Barrier
+
+import pytest
+import sqlalchemy as sa
+from sqlalchemy import Engine
+
+from nope.contracts.enums import ApplicationState, SubmissionOutcome
+from nope.contracts.runtime import StateTransition, SubmissionResult
+from nope.persistence.models import (
+    ApplicationRecord,
+    SubmissionIntent,
+    SubmissionReceiptRecord,
+)
+from nope.persistence.repositories import ConcurrencyConflictError, LedgerIntegrityError
+from nope.persistence.schema_v1 import applications, audit_events, submission_receipts
+from nope.persistence.uow import UnitOfWork
+
+pytestmark = pytest.mark.offline
+
+NOW = datetime(2026, 7, 22, 9, 30, tzinfo=UTC)
+SHA_A = "a" * 64
+SHA_B = "b" * 64
+
+
+def test_unit_of_work_rolls_back_every_write(
+    seeded_ledger_engine: Engine,
+    application_factory: Callable[..., ApplicationRecord],
+) -> None:
+    with pytest.raises(RuntimeError, match="abort"):
+        with UnitOfWork(seeded_ledger_engine) as ledger:
+            ledger.create_application(application_factory())
+            raise RuntimeError("abort")
+
+    with seeded_ledger_engine.connect() as connection:
+        assert connection.scalar(sa.select(sa.func.count()).select_from(applications)) == 0
+
+
+def test_transition_is_atomic_versioned_and_audited(
+    seeded_ledger_engine: Engine,
+    application_factory: Callable[..., ApplicationRecord],
+) -> None:
+    with UnitOfWork(seeded_ledger_engine) as ledger:
+        ledger.create_application(application_factory())
+
+    transition = StateTransition(
+        application_id="application-1",
+        from_state=ApplicationState.DISCOVERED,
+        to_state=ApplicationState.PARSED,
+        reason_code="JOB_PARSED",
+        evidence_ids=("snapshot-1",),
+        occurred_at=NOW + timedelta(seconds=1),
+    )
+    with UnitOfWork(seeded_ledger_engine) as ledger:
+        assert ledger.transition_application(
+            transition, expected_version=0, run_id="run-1"
+        ) == 1
+
+    with UnitOfWork(seeded_ledger_engine) as ledger:
+        application = ledger.get_application("application-1")
+        assert application.current_state is ApplicationState.PARSED
+        assert application.version == 1
+        with pytest.raises(ConcurrencyConflictError, match="stale"):
+            ledger.transition_application(transition, expected_version=0, run_id="run-1")
+
+    with seeded_ledger_engine.connect() as connection:
+        event = connection.execute(sa.select(audit_events)).mappings().one()
+        assert event["prior_state"] == "discovered"
+        assert event["new_state"] == "parsed"
+        assert event["evidence_ids"] == ["snapshot-1"]
+
+
+def test_concurrent_compare_and_transition_allows_exactly_one_winner(
+    seeded_ledger_engine: Engine,
+    application_factory: Callable[..., ApplicationRecord],
+) -> None:
+    with UnitOfWork(seeded_ledger_engine) as ledger:
+        ledger.create_application(application_factory())
+
+    barrier = Barrier(2)
+
+    def contend(reason: str) -> str:
+        transition = StateTransition(
+            application_id="application-1",
+            from_state=ApplicationState.DISCOVERED,
+            to_state=ApplicationState.PARSED,
+            reason_code=reason,
+            occurred_at=NOW + timedelta(seconds=1),
+        )
+        barrier.wait()
+        try:
+            with UnitOfWork(seeded_ledger_engine) as ledger:
+                ledger.transition_application(
+                    transition,
+                    expected_version=0,
+                    run_id="run-1",
+                )
+        except ConcurrencyConflictError:
+            return "conflict"
+        return "won"
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        outcomes = list(executor.map(contend, ("PARSE_A", "PARSE_B")))
+
+    assert sorted(outcomes) == ["conflict", "won"]
+
+
+def _submission_result(
+    *,
+    application_id: str,
+    attempt_id: str,
+    outcome: SubmissionOutcome,
+    side_effect: bool,
+) -> SubmissionResult:
+    return SubmissionResult(
+        application_id=application_id,
+        attempt_id=attempt_id,
+        outcome=outcome,
+        side_effect_may_have_occurred=side_effect,
+        provider_submission_id="provider-1" if outcome is SubmissionOutcome.CONFIRMED else None,
+        confirmation_evidence_ids=("confirmation-1",)
+        if outcome is SubmissionOutcome.CONFIRMED
+        else (),
+        response_fingerprint=SHA_A if outcome is SubmissionOutcome.CONFIRMED else None,
+        completed_at=NOW + timedelta(seconds=4),
+        diagnostic=None,
+    )
+
+
+def test_submission_intent_side_effect_and_receipt_are_transactional_and_idempotent(
+    seeded_ledger_engine: Engine,
+    application_factory: Callable[..., ApplicationRecord],
+) -> None:
+    record = application_factory(state=ApplicationState.POLICY_VALIDATED)
+    intent = SubmissionIntent(
+        attempt_id="attempt-1",
+        application_id=record.application_id,
+        idempotency_key=SHA_A,
+        release_sha256=SHA_B,
+        resume_sha256=SHA_A,
+        form_signature=SHA_B,
+        started_at=NOW + timedelta(seconds=1),
+    )
+    with UnitOfWork(seeded_ledger_engine) as ledger:
+        ledger.create_application(record)
+        assert ledger.record_submission_intent(
+            intent, expected_version=0, run_id="run-1"
+        )
+
+    with UnitOfWork(seeded_ledger_engine) as ledger:
+        assert ledger.current_state(record.application_id) is ApplicationState.SUBMITTING
+        assert ledger.record_submission_intent(
+            intent, expected_version=0, run_id="run-1"
+        ) is False
+        assert ledger.mark_submission_side_effect_started(intent.attempt_id)
+
+    receipt = SubmissionReceiptRecord(
+        receipt_id="receipt-1",
+        application_id=record.application_id,
+        attempt_id=intent.attempt_id,
+        confirmation_kind="fixture_confirmation",
+        provider_submission_id="provider-1",
+        response_fingerprint=SHA_A,
+        evidence_ids=("confirmation-1",),
+        confirmed_at=NOW + timedelta(seconds=4),
+    )
+    result = _submission_result(
+        application_id=record.application_id,
+        attempt_id=intent.attempt_id,
+        outcome=SubmissionOutcome.CONFIRMED,
+        side_effect=True,
+    )
+    with UnitOfWork(seeded_ledger_engine) as ledger:
+        assert ledger.record_submission_result(result, run_id="run-1", receipt=receipt)
+
+    with UnitOfWork(seeded_ledger_engine) as ledger:
+        assert ledger.current_state(record.application_id) is ApplicationState.CONFIRMATION_CAPTURED
+        assert ledger.has_submission_receipt(record.application_id)
+        assert ledger.record_submission_result(
+            result, run_id="run-1", receipt=receipt
+        ) is False
+    with seeded_ledger_engine.connect() as connection:
+        assert connection.scalar(
+            sa.select(sa.func.count()).select_from(submission_receipts)
+        ) == 1
+
+
+def test_result_failure_rolls_back_attempt_and_state_together(
+    seeded_ledger_engine: Engine,
+    application_factory: Callable[..., ApplicationRecord],
+) -> None:
+    record = application_factory(state=ApplicationState.POLICY_VALIDATED)
+    intent = SubmissionIntent(
+        attempt_id="attempt-rollback",
+        application_id=record.application_id,
+        idempotency_key=SHA_A,
+        release_sha256=SHA_B,
+        resume_sha256=SHA_A,
+        form_signature=SHA_B,
+        started_at=NOW,
+    )
+    with UnitOfWork(seeded_ledger_engine) as ledger:
+        ledger.create_application(record)
+        ledger.record_submission_intent(intent, expected_version=0, run_id="run-1")
+
+    confirmed = _submission_result(
+        application_id=record.application_id,
+        attempt_id=intent.attempt_id,
+        outcome=SubmissionOutcome.CONFIRMED,
+        side_effect=True,
+    )
+    receipt = SubmissionReceiptRecord(
+        receipt_id="receipt-rollback",
+        application_id=record.application_id,
+        attempt_id=intent.attempt_id,
+        confirmation_kind="fixture_confirmation",
+        evidence_ids=("confirmation-1",),
+        confirmed_at=NOW + timedelta(seconds=4),
+    )
+    with pytest.raises(LedgerIntegrityError, match="side-effect boundary"):
+        with UnitOfWork(seeded_ledger_engine) as ledger:
+            ledger.record_submission_result(confirmed, run_id="run-1", receipt=receipt)
+
+    with UnitOfWork(seeded_ledger_engine) as ledger:
+        assert ledger.current_state(record.application_id) is ApplicationState.SUBMITTING
+        pending = ledger.pending_submission_recovery()
+        assert len(pending) == 1
+        assert pending[0].classification == "safe_before_side_effect"
+
+
+def test_crash_recovery_classifies_pre_click_and_ambiguous_attempts(
+    seeded_ledger_engine: Engine,
+    application_factory: Callable[..., ApplicationRecord],
+) -> None:
+    with UnitOfWork(seeded_ledger_engine) as ledger:
+        for number in (1, 2):
+            record = application_factory(number, state=ApplicationState.POLICY_VALIDATED)
+            ledger.create_application(record)
+            ledger.record_submission_intent(
+                SubmissionIntent(
+                    attempt_id=f"attempt-{number}",
+                    application_id=record.application_id,
+                    idempotency_key=f"{number + 500:064x}",
+                    release_sha256=SHA_B,
+                    resume_sha256=SHA_A,
+                    form_signature=SHA_B,
+                    started_at=NOW + timedelta(seconds=number),
+                ),
+                expected_version=0,
+                run_id="run-1",
+            )
+    with UnitOfWork(seeded_ledger_engine) as ledger:
+        ledger.mark_submission_side_effect_started("attempt-2")
+
+    with UnitOfWork(seeded_ledger_engine) as ledger:
+        recovery = ledger.pending_submission_recovery()
+
+    assert [attempt.classification for attempt in recovery] == [
+        "safe_before_side_effect",
+        "uncertain_side_effect",
+    ]

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Mapping
 
 from pydantic import BaseModel, ConfigDict
 
@@ -35,15 +36,19 @@ class ResolvedSafetySettings(BaseModel):
 
     @classmethod
     def from_environment(cls) -> ResolvedSafetySettings:
+        return cls.from_mapping(os.environ)
+
+    @classmethod
+    def from_mapping(cls, environment: Mapping[str, str]) -> ResolvedSafetySettings:
         return cls(
-            app_mode=os.getenv("APP_MODE", DEFAULT_APP_MODE),
-            model_provider=os.getenv("MODEL_PROVIDER", DEFAULT_MODEL_PROVIDER),
-            web_provider=os.getenv("WEB_PROVIDER", DEFAULT_WEB_PROVIDER),
+            app_mode=environment.get("APP_MODE", DEFAULT_APP_MODE),
+            model_provider=environment.get("MODEL_PROVIDER", DEFAULT_MODEL_PROVIDER),
+            web_provider=environment.get("WEB_PROVIDER", DEFAULT_WEB_PROVIDER),
             submission_enabled=_strict_bool(
-                os.getenv("SUBMISSION_ENABLED"), default=DEFAULT_SUBMISSION_ENABLED
+                environment.get("SUBMISSION_ENABLED"), default=DEFAULT_SUBMISSION_ENABLED
             ),
             external_network_enabled=_strict_bool(
-                os.getenv("EXTERNAL_NETWORK_ENABLED"),
+                environment.get("EXTERNAL_NETWORK_ENABLED"),
                 default=DEFAULT_EXTERNAL_NETWORK_ENABLED,
             ),
         )

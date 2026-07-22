@@ -71,3 +71,21 @@ def test_failure_diagnostics_tables_keep_response_and_reason_separate(tmp_path: 
         "required_value",
         "policy_sha256",
     } <= guardrail_columns
+
+
+def test_v1_schema_has_no_retry_or_remediation_backdoor(tmp_path: Path) -> None:
+    database_path = tmp_path / "single-pass.db"
+    config = Config("alembic.ini")
+    config.set_main_option("sqlalchemy.url", f"sqlite:///{database_path}")
+    command.upgrade(config, "head")
+
+    table_names = set(
+        sa.inspect(sa.create_engine(f"sqlite:///{database_path}")).get_table_names()
+    )
+    forbidden_fragments = ("remediation", "replay", "retry", "policy_patch")
+
+    assert not any(
+        fragment in table_name
+        for table_name in table_names
+        for fragment in forbidden_fragments
+    )
