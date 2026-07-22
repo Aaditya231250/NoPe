@@ -926,6 +926,39 @@ class SqliteLedger:
             .values(field_attempts=attempts)
         )
 
+    def finish_browser_run(
+        self,
+        browser_run_id: str,
+        *,
+        end_state: ApplicationState,
+        form_signature: str | None,
+        ended_at: datetime,
+        result: str,
+        error_code: str | None = None,
+        error_detail: str | None = None,
+        artifact_paths: Sequence[str] = (),
+    ) -> None:
+        updated = self.connection.execute(
+            sa.update(browser_runs)
+            .where(
+                browser_runs.c.browser_run_id == browser_run_id,
+                browser_runs.c.ended_at.is_(None),
+            )
+            .values(
+                end_state=end_state.value,
+                form_signature=form_signature,
+                ended_at=ended_at,
+                result=result,
+                error_code=error_code,
+                error_detail=error_detail,
+                artifact_paths=list(artifact_paths),
+            )
+        )
+        if updated.rowcount != 1:
+            raise ConcurrencyConflictError(
+                f"browser run is missing or already finished: {browser_run_id}"
+            )
+
     def record_model_call(self, record: ModelCallRecord) -> None:
         if min(record.input_tokens, record.output_tokens, record.estimated_cost_microusd) < 0:
             raise LedgerIntegrityError("model token and cost values cannot be negative")

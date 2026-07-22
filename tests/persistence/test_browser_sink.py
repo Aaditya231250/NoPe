@@ -18,7 +18,7 @@ from nope.contracts.forms import ApplicationQuestion, FormFillAttempt
 from nope.contracts.writing import GuardrailEvaluation, ProposedResponse
 from nope.persistence.browser_sink import SqliteBrowserFailureSink
 from nope.persistence.models import ApplicationRecord, BrowserRunRecord
-from nope.persistence.repositories import LedgerIntegrityError
+from nope.persistence.repositories import ConcurrencyConflictError, LedgerIntegrityError
 from nope.persistence.schema_v1 import (
     application_responses,
     browser_runs,
@@ -202,3 +202,29 @@ async def test_fill_attempt_collision_is_rejected_without_overwrite(
     with seeded_ledger_engine.connect() as connection:
         stored = connection.scalar(sa.select(browser_runs.c.field_attempts))
     assert stored == [original.model_dump(mode="json")]
+
+
+def test_browser_run_finishes_once_with_terminal_diagnostics(
+    seeded_ledger_engine: Engine,
+    application_factory: Callable[..., ApplicationRecord],
+) -> None:
+    _seed_browser_run(seeded_ledger_engine, application_factory)
+    with UnitOfWork(seeded_ledger_engine) as ledger:
+        ledger.finish_browser_run(
+            "browser-run-1",
+            end_state=ApplicationState.SKIPPED_UNKNOWN_REQUIRED_FIELD,
+            form_signature=SHA_A,
+            ended_at=NOW,
+            result="blocked",
+            error_code="REQUIRED_FIELD_UNKNOWN",
+            error_detail="exact deterministic fixture reason",
+        )
+    with pytest.raises(ConcurrencyConflictError, match="already finished"):
+        with UnitOfWork(seeded_ledger_engine) as ledger:
+            ledger.finish_browser_run(
+                "browser-run-1",
+                end_state=ApplicationState.SKIPPED_UNKNOWN_REQUIRED_FIELD,
+                form_signature=SHA_A,
+                ended_at=NOW,
+                result="blocked",
+            )

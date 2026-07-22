@@ -1,6 +1,7 @@
 """Native browser lifecycle and submission-safe execution boundary."""
 
 from nope.browser.errors import BrowserSafetyError, ConfirmationNotFound
+from nope.browser.fixture import FixtureBrowserSession, FixtureBrowserSessionFactory
 from nope.browser.manager import BrowserManager
 from nope.browser.navigation import BrowserNavigationPolicy
 from nope.browser.playwright import NativePlaywrightSessionFactory
@@ -18,6 +19,8 @@ __all__ = [
     "BrowserSafetyError",
     "ConfirmationNotFound",
     "FakeSubmissionGateway",
+    "FixtureBrowserSession",
+    "FixtureBrowserSessionFactory",
     "FrozenSubmissionPermit",
     "InMemoryBrowserFailureSink",
     "InMemoryFrozenPackageStore",
