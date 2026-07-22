@@ -95,6 +95,10 @@ uncertain outcome, confirmation, and outreach-only outcome is terminal. In parti
 `SUBMISSION_UNCERTAIN` has no outgoing edge. The state authority rejects shortcuts such as
 `PACKAGE_FROZEN -> SUBMITTING`.
 
+Package revalidation is deterministic and model-free. It rejects an inactive role, expiry,
+release/resume/policy drift, form-signature drift, or any required question not present in the
+frozen inventory before a fill or submit side effect is possible.
+
 Runtime capabilities are mutually constrained: offline fixture mode grants no external network,
 paid AI, or submission; shadow cannot submit; pilot must be attended; and submission requires a
 pilot/live mode plus a frozen release. A confirmed result requires confirmation evidence. An
