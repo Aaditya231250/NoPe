@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from nope.contracts.forms import PreparedApplicationPackage
+from nope.runtime.package_freezer import freeze_application_package
 from nope.runtime.package_validation import (
     PackageRevalidationObservation,
     PackageValidationReason,
@@ -18,7 +19,7 @@ SHA = "e" * 64
 
 
 def package() -> PreparedApplicationPackage:
-    return PreparedApplicationPackage(
+    return freeze_application_package(
         package_id="package-1",
         application_id="application-1",
         job_id="job-1",
@@ -29,7 +30,6 @@ def package() -> PreparedApplicationPackage:
         inspected_form_signature=SHA,
         question_ids=("name", "sponsorship"),
         selected_answer_ids=("answer-name", "answer-sponsorship"),
-        package_sha256=SHA,
         prepared_at=NOW,
         expires_at=NOW + timedelta(hours=1),
     )
@@ -54,6 +54,16 @@ def test_unchanged_frozen_package_is_valid() -> None:
     decision = validate_reopened_package(observation())
     assert decision.valid
     assert decision.reason is PackageValidationReason.VALID
+
+
+def test_tampered_package_hash_fails_before_other_revalidation() -> None:
+    tampered = package().model_copy(update={"job_id": "tampered-job"})
+    decision = validate_reopened_package(
+        observation(package=tampered, role_active=False)
+    )
+
+    assert not decision.valid
+    assert decision.reason is PackageValidationReason.PACKAGE_HASH_INVALID
 
 
 @pytest.mark.parametrize(

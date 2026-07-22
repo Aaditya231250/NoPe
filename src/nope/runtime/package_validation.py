@@ -6,10 +6,12 @@ from pydantic import AwareDatetime
 
 from nope.contracts.base import ContractModel, Sha256
 from nope.contracts.forms import PreparedApplicationPackage
+from nope.runtime.package_freezer import package_hash_matches
 
 
 class PackageValidationReason(StrEnum):
     VALID = "VALID"
+    PACKAGE_HASH_INVALID = "PACKAGE_HASH_INVALID"
     JOB_INACTIVE = "JOB_INACTIVE"
     PACKAGE_EXPIRED = "PACKAGE_EXPIRED"
     RELEASE_HASH_DRIFT = "RELEASE_HASH_DRIFT"
@@ -41,6 +43,8 @@ def validate_reopened_package(
     """Revalidate a frozen package without invoking research, writing, or a model."""
 
     package = observation.package
+    if not package_hash_matches(package):
+        return _invalid(PackageValidationReason.PACKAGE_HASH_INVALID)
     if not observation.role_active:
         return _invalid(PackageValidationReason.JOB_INACTIVE)
     if observation.checked_at >= package.expires_at:
