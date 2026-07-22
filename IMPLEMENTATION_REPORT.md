@@ -58,12 +58,12 @@ network, package/resume integrity, duplicate prevention, and uncertainty rules n
 ```text
 ruff check .                                                    passed
 mypy --strict src                                               passed
-pytest -m offline                                               413 passed
+pytest -m offline                                               436 passed
 python -m nope doctor --assert-no-paid-ai --assert-submit-disabled  passed
 ```
 
-The final count will increase when the adversarial completion tests are integrated. No shadow,
-pilot, live submission, public network, Azure credential, or paid model call was used.
+The 436 tests include 22 cross-boundary adversarial cases. No shadow, pilot, live submission,
+public network, Azure credential, or paid model call was used.
 
 ## Not yet authorized
 
