@@ -169,18 +169,18 @@ def test_all_foundation_repositories_write_valid_frozen_schema_rows(
             recorded_at=NOW,
         )
         assert ledger.insert_job(_job(), observed_at=NOW)
-        ledger.record_job_snapshot(
-            JobSnapshotRecord(
-                snapshot_id="snapshot-roundtrip",
-                job_id="job-roundtrip",
-                source_url="https://example.test/job",
-                retrieved_at=NOW,
-                content_sha256=SHA_A,
-                parsed_payload={"parser": "ashby", "version": 1},
-                http_metadata={"etag": "fixture-etag"},
-                raw_artifact_path="fixtures/job.json",
-            )
+        snapshot = JobSnapshotRecord(
+            snapshot_id="snapshot-roundtrip",
+            job_id="job-roundtrip",
+            source_url="https://example.test/job",
+            retrieved_at=NOW,
+            content_sha256=SHA_A,
+            parsed_payload={"parser": "ashby", "version": 1},
+            http_metadata={"etag": "fixture-etag"},
+            raw_artifact_path="fixtures/job.json",
         )
+        assert ledger.record_job_snapshot(snapshot)
+        assert not ledger.record_job_snapshot(snapshot)
         ledger.record_eligibility_decision(
             EligibilityDecision(
                 decision_id="decision-1",

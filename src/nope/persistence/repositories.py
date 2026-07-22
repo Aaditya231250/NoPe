@@ -413,13 +413,39 @@ class SqliteLedger:
             _raise_integrity(error, "job insert failed")
         return True
 
-    def record_job_snapshot(self, snapshot: JobSnapshotRecord) -> None:
+    def record_job_snapshot(self, snapshot: JobSnapshotRecord) -> bool:
+        existing_rows = self.connection.execute(
+            sa.select(
+                job_snapshots.c.snapshot_id,
+                job_snapshots.c.job_id,
+                job_snapshots.c.content_sha256,
+            ).where(
+                sa.or_(
+                    job_snapshots.c.snapshot_id == snapshot.snapshot_id,
+                    sa.and_(
+                        job_snapshots.c.job_id == snapshot.job_id,
+                        job_snapshots.c.content_sha256 == snapshot.content_sha256,
+                    ),
+                )
+            )
+        ).mappings().all()
+        if existing_rows:
+            if len(existing_rows) != 1 or dict(existing_rows[0]) != {
+                "snapshot_id": snapshot.snapshot_id,
+                "job_id": snapshot.job_id,
+                "content_sha256": snapshot.content_sha256,
+            }:
+                raise LedgerIntegrityError(
+                    "job snapshot identity conflicts with persisted content"
+                )
+            return False
         try:
             self.connection.execute(
                 sa.insert(job_snapshots).values(**asdict(snapshot))
             )
         except IntegrityError as error:
             _raise_integrity(error, "job snapshot insert failed")
+        return True
 
     def record_eligibility_decision(self, decision: EligibilityDecision) -> None:
         try:
