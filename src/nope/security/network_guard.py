@@ -10,8 +10,13 @@ class UnsafeDestinationError(ValueError):
     """Raised when a URL violates the destination-safety contract."""
 
 
-def _is_localhost(hostname: str) -> bool:
-    return hostname == "localhost" or hostname.endswith(".localhost")
+def _is_loopback_host(hostname: str) -> bool:
+    if hostname == "localhost" or hostname.endswith(".localhost"):
+        return True
+    try:
+        return ipaddress.ip_address(hostname.strip("[]")).is_loopback
+    except ValueError:
+        return False
 
 
 def _validate_literal_ip(hostname: str) -> None:
@@ -37,12 +42,16 @@ def validate_destination_url(
     hostname = parsed.hostname.lower()
 
     if offline:
-        if parsed.scheme != "http" or not _is_localhost(hostname):
+        if provenance.kind != "offline_fixture":
+            raise UnsafeDestinationError("offline mode requires fixture provenance")
+        if parsed.scheme != "http" or not _is_loopback_host(hostname):
             raise UnsafeDestinationError("offline mode permits only HTTP loopback fixtures")
         return
 
     if parsed.scheme != "https":
         raise UnsafeDestinationError("external destinations must use HTTPS")
+    if _is_loopback_host(hostname):
+        raise UnsafeDestinationError("loopback hostnames are forbidden externally")
     _validate_literal_ip(hostname)
     if provenance.kind == "offline_fixture":
         raise UnsafeDestinationError("offline fixture provenance cannot authorize external access")
