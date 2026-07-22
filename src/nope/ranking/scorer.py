@@ -18,6 +18,28 @@ class FitAssessment(ContractModel):
     research_evidence_ids: tuple[str, ...]
 
 
+def weighted_total(assessment: FitAssessment) -> float:
+    return float(
+        sum(
+            getattr(assessment.components, component) * weight
+            for component, weight in FitScore.WEIGHTS.items()
+        )
+    )
+
+
+def provisional_tier(assessment: FitAssessment, policy: FitTierPolicy) -> FitTier:
+    """Compute a policy tier before resolving the sponsorship-only research exception."""
+
+    total = weighted_total(assessment)
+    if total >= policy.tier_a_minimum:
+        return FitTier.A
+    if total >= policy.tier_b_minimum:
+        return FitTier.B
+    if total >= policy.tier_c_minimum:
+        return FitTier.C
+    return FitTier.REJECT
+
+
 def rank_fit(
     *,
     score_id: str,
@@ -30,10 +52,7 @@ def rank_fit(
 ) -> FitScore:
     """Compute weighted total and tier solely from frozen code and policy."""
 
-    total = sum(
-        getattr(assessment.components, component) * weight
-        for component, weight in FitScore.WEIGHTS.items()
-    )
+    total = weighted_total(assessment)
     tier, reason = determine_tier(
         total=total,
         eligibility_outcome=eligibility_outcome,

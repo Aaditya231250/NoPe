@@ -33,6 +33,8 @@ class EligibilityReasonCode(StrEnum):
     SPONSORSHIP_CONFIRMED = "eligibility.sponsorship_confirmed"
     SPONSORSHIP_UNAVAILABLE = "eligibility.sponsorship_unavailable"
     SPONSORSHIP_UNKNOWN = "eligibility.sponsorship_unknown"
+    SPONSORSHIP_UNKNOWN_ALLOWED_BY_TIER = "eligibility.sponsorship_unknown_allowed_by_tier"
+    SPONSORSHIP_UNKNOWN_TIER_TOO_LOW = "eligibility.sponsorship_unknown_tier_too_low"
     CITIZENSHIP_OR_CLEARANCE_UNAVAILABLE = "eligibility.citizenship_or_clearance_unavailable"
     ELIGIBLE = "eligibility.eligible"
 

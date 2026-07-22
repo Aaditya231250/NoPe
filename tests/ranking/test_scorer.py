@@ -9,7 +9,7 @@ from nope.contracts.enums import EligibilityOutcome, FitTier
 from nope.contracts.scoring import FitComponents
 from nope.policy.models import FitTierPolicy
 from nope.policy.reasons import FitReasonCode
-from nope.ranking import FitAssessment, determine_tier, rank_fit
+from nope.ranking import FitAssessment, determine_tier, provisional_tier, rank_fit
 
 pytestmark = pytest.mark.offline
 
@@ -107,3 +107,23 @@ def test_assessment_rejects_a_model_supplied_tier() -> None:
                 "tier": "A",
             }
         )
+
+
+def test_provisional_tier_supports_post_research_sponsorship_decision() -> None:
+    assessment = FitAssessment(
+        components=FitComponents(
+            demonstrated_evidence=0.85,
+            role_family_alignment=0.85,
+            technical_overlap=0.85,
+            level_compatibility=0.85,
+            company_quality=0.85,
+            location_authorization=0.85,
+            career_goal_alignment=0.85,
+            freshness=0.85,
+        ),
+        rationale=("synthetic",),
+        candidate_fact_ids=("fact-1",),
+        research_evidence_ids=("research-1",),
+    )
+
+    assert provisional_tier(assessment, FitTierPolicy()) is FitTier.B
