@@ -26,6 +26,10 @@ class ExampleOutput(ContractModel):
     confidence: float = Field(ge=0, le=1)
 
 
+class TupleOutput(ContractModel):
+    reasons: tuple[str, ...]
+
+
 def capabilities() -> RuntimeCapabilities:
     return RuntimeCapabilities(
         run_id="run-1",
@@ -73,6 +77,15 @@ async def test_mock_validates_and_caches_by_prompt_and_output_contract() -> None
     assert counters.cache_hits == 1
     assert counters.external_calls == 0
     assert counters.paid_calls == 0
+
+
+@pytest.mark.asyncio
+async def test_json_array_populates_strict_tuple_contract() -> None:
+    gateway = MockModelGateway({"call-1": {"reasons": ["one", "two"]}})
+
+    result = await gateway.generate_structured(request(), TupleOutput)
+
+    assert result.data.reasons == ("one", "two")
 
 
 @pytest.mark.asyncio
@@ -129,4 +142,3 @@ async def test_mock_refuses_non_offline_capability() -> None:
 
     with pytest.raises(GatewayCapabilityError, match="offline_fixture"):
         await gateway.generate_structured(invalid, ExampleOutput)
-

@@ -10,11 +10,12 @@ from nope.ats.base import ATSAdapter
 from nope.ats.models import FieldWriteResult, FillBinding, FrozenFillPlan, ObservedField
 from nope.browser import (
     BrowserManager,
+    BrowserNavigationPolicy,
     BrowserSafetyError,
     InMemoryBrowserFailureSink,
     InMemoryFrozenPackageStore,
 )
-from nope.contracts.enums import ATSKind, GuardrailReasonCode
+from nope.contracts.enums import ATSKind, GuardrailReasonCode, RuntimeMode
 from nope.contracts.forms import FieldMapping
 from nope.contracts.gateway import (
     ConfirmationRequest,
@@ -29,6 +30,7 @@ from .helpers import (
     FakeSession,
     FakeSessionFactory,
     FixedClock,
+    capabilities,
     h,
     open_request,
     plan_for,
@@ -43,6 +45,7 @@ def manager_for(
     *,
     plan: object | None = None,
     clock: FixedClock | None = None,
+    navigation_policy: BrowserNavigationPolicy | None = None,
 ) -> tuple[BrowserManager, InMemoryBrowserFailureSink, FakeSessionFactory]:
     from nope.ats.models import FrozenFillPlan
 
@@ -57,6 +60,7 @@ def manager_for(
         failure_sink=sink,
         clock=clock or FixedClock(),
         policy_sha256=h("policy"),
+        navigation_policy=navigation_policy,
     )
     return manager, sink, factory
 
@@ -427,6 +431,38 @@ async def test_resume_upload_requires_the_frozen_file_hash(tmp_path: Path) -> No
 
 
 @pytest.mark.asyncio
+async def test_visually_hidden_file_input_accepts_frozen_upload(tmp_path: Path) -> None:
+    resume = tmp_path / "resume.pdf"
+    resume.write_bytes(b"approved immutable resume")
+    resume_field = ObservedField(
+        stable_key="resume",
+        locator_key="#resume",
+        label="Resume/CV",
+        kind="file",
+        required=True,
+        visible=False,
+    )
+    observed = snapshot(ATSKind.LEVER, fields=(resume_field,))
+    plan = plan_for(LeverAdapter(), observed, upload_path=resume)
+    session = FakeSession((observed,))
+    manager, _, _ = manager_for(session, plan=plan)
+    request = open_request(ats_kind=ATSKind.LEVER, read_only=False)
+    await manager.open_form(request)
+
+    result = await manager.fill_form(
+        FillFormRequest(
+            browser_run_id=request.browser_run_id,
+            application_id=request.application_id,
+            package_sha256=plan.package.package_sha256,
+            expected_form_signature=plan.package.inspected_form_signature,
+        )
+    )
+
+    assert result.all_required_fields_valid is True
+    assert session.writes == [("#resume", str(resume), str(resume))]
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("page_text", "iframe_urls", "expected_code", "reason"),
     (
@@ -481,6 +517,57 @@ async def test_captcha_and_login_block_without_bypass(
     assert caught.value.code == expected_code
     assert reason in {evaluation.reason_code for evaluation in sink.evaluations}
     assert session.writes == []
+
+
+@pytest.mark.asyncio
+async def test_shadow_can_fill_around_captcha_but_records_immutable_blocker() -> None:
+    class PublicResolver:
+        def resolve(self, hostname: str, port: int) -> tuple[str, ...]:
+            del hostname, port
+            return ("93.184.216.34",)
+
+    observed = snapshot(
+        ATSKind.ASHBY,
+        page_text="Verify you are human",
+        iframe_urls=("https://captcha.example/recaptcha",),
+        final_url="https://jobs.ashbyhq.com/acme/job-1",
+    )
+    plan = plan_for(AshbyAdapter(), observed)
+    session = FakeSession((observed,))
+    manager, sink, _ = manager_for(
+        session,
+        plan=plan,
+        navigation_policy=BrowserNavigationPolicy(resolver=PublicResolver()),
+    )
+    request = open_request(
+        ats_kind=ATSKind.ASHBY,
+        read_only=False,
+        url=observed.final_url,
+    ).model_copy(update={"capabilities": capabilities(RuntimeMode.SHADOW)})
+    await manager.open_form(request)
+    await manager.inspect_form(
+        InspectFormRequest(
+            browser_run_id=request.browser_run_id,
+            application_id=request.application_id,
+            expected_ats_kind=ATSKind.ASHBY,
+        )
+    )
+
+    result = await manager.fill_form(
+        FillFormRequest(
+            browser_run_id=request.browser_run_id,
+            application_id=request.application_id,
+            package_sha256=plan.package.package_sha256,
+            expected_form_signature=plan.package.inspected_form_signature,
+        )
+    )
+
+    assert result.all_required_fields_valid is True
+    assert session.writes == [("#email", "candidate@example.test", None)]
+    assert GuardrailReasonCode.CAPTCHA_DETECTED in {
+        evaluation.reason_code for evaluation in sink.evaluations
+    }
+    assert request.capabilities.submission_allowed is False
 
 
 @pytest.mark.asyncio

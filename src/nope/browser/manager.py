@@ -16,8 +16,8 @@ from nope.browser.interfaces import (
     SubmissionClickTransport,
 )
 from nope.browser.navigation import BrowserNavigationPolicy
-from nope.contracts.base import Sha256
-from nope.contracts.enums import ATSKind, GuardrailClass, GuardrailReasonCode
+from nope.contracts.base import JsonPayload, Sha256
+from nope.contracts.enums import ATSKind, GuardrailClass, GuardrailReasonCode, RuntimeMode
 from nope.contracts.forms import FieldAttemptBundle, FormFillAttempt, FormMap
 from nope.contracts.gateway import (
     ConfirmationEvidence,
@@ -262,7 +262,10 @@ class BrowserManager:
 
     @staticmethod
     def _require_supported_and_safe(run: _Run, form_map: FormMap) -> None:
-        if form_map.captcha_detected:
+        if (
+            form_map.captcha_detected
+            and run.request.capabilities.mode is not RuntimeMode.SHADOW
+        ):
             raise BrowserSafetyError("CAPTCHA_DETECTED", "CAPTCHA blocks automated form handling")
         if form_map.login_required:
             raise BrowserSafetyError("LOGIN_REQUIRED", "login-gated form handling is forbidden")
@@ -445,8 +448,8 @@ class BrowserManager:
             subject_kind="browser",
             subject_id=run.request.browser_run_id,
             passed=False,
-            observed_value=current_map.form_signature,
-            required_value=plan.package.inspected_form_signature,
+            observed_value=self._form_shape(current_map),
+            required_value=self._form_shape(plan.form_map),
             reason_code=GuardrailReasonCode.FORM_SIGNATURE_CHANGED,
             detail="reopened form signature differs from the frozen form signature",
             evidence_ids=(),
@@ -455,6 +458,22 @@ class BrowserManager:
             evaluated_at=self._clock.now(),
         )
         await self._failure_sink.record_evaluation(evaluation)
+
+    @staticmethod
+    def _form_shape(form_map: FormMap) -> JsonPayload:
+        return {
+            "form_signature": form_map.form_signature,
+            "questions": [
+                {
+                    "stable_key": question.stable_key,
+                    "label": question.label,
+                    "kind": question.kind,
+                    "required": question.required,
+                    "options": list(question.options),
+                }
+                for question in form_map.questions
+            ],
+        }
 
     async def _reject_inactive_role(
         self,
@@ -500,7 +519,10 @@ class BrowserManager:
         invisible_keys = {
             field.stable_key
             for field in snapshot.fields
-            if field.required and not field.visible and not field.disabled
+            if field.required
+            and not field.visible
+            and not field.disabled
+            and field.kind != "file"
         }
         if not invisible_keys:
             return
@@ -592,7 +614,9 @@ class BrowserManager:
                 form_signature_after=form_map.form_signature,
                 attempted_at=now,
             )
-        if field.kind in {"hidden", "unsupported"} or not field.visible:
+        if field.kind in {"hidden", "unsupported"} or (
+            not field.visible and field.kind != "file"
+        ):
             return FormFillAttempt(
                 fill_attempt_id=sha256_contract(
                     {"response_id": binding.response.response_id, "result": "widget_unsupported"}

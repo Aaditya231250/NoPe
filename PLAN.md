@@ -1,9 +1,9 @@
 # NoPe V1.1 — Architecture and Delivery Plan
 
-**Status:** Offline implementation and adversarial completion gate passed. Gate 1 was frozen at commit `5795363`; the foundation, provider/persistence, writing/audit, browser/ATS, first executable vertical slice, and cross-boundary adversarial suite are complete. Shadow/pilot/live remain locked.
+**Status:** Offline implementation and adversarial completion gate passed. Gate 1 was frozen at commit `5795363`; the foundation, provider/persistence, writing/audit, browser/ATS, first executable vertical slice, and cross-boundary adversarial suite are complete. On 2026-07-23 an attended, submit-disabled one-job shadow validation completed all seven fields on the active Example Target Company Greenhouse form; general shadow campaigns, pilot, and live remain locked.
 **Authority:** `PRD.md`, `AGENTS.md`, `CODEX_MASTER_PROMPT.md`, `VOICE_SPEC.md`, and the hash-verified `nope_revision_pack/PLAN_AMENDMENTS_V1_1.md`.  
 **Lead:** Primary Codex agent, acting as architect and integrator.  
-**Last updated:** 2026-07-22.
+**Last updated:** 2026-07-23.
 
 ## 1. Planning outcome
 
@@ -11,7 +11,7 @@ NoPe will be a Python 3.12 local application with a deterministic orchestration 
 
 The system will fail closed. A model can propose structured data but cannot grant work authorization, relax autonomy policy, change application state, spend money, access the public network, or submit a form. Those decisions remain deterministic and are recorded in the operational ledger.
 
-The ledger retains every failed response and guardrail evaluation so failure clusters can be reviewed after the campaign. V1 does not automatically relax policy, create remediation cases, or retry skipped applications. Selected failures may be reconsidered later under a separately designed and frozen V1.2 release.
+The ledger retains every failed response and guardrail evaluation so failure clusters can be reviewed after the campaign. Guardrail class makes the requested later-pass candidates mechanically distinguishable: quality thresholds and frozen-policy failures may be reviewed under a new release, while immutable safety failures never become relaxation candidates. V1 does not automatically relax policy, create remediation cases, or retry skipped applications. Selected pre-side-effect failures may be reconsidered later under a separately designed and frozen V1.2 release.
 
 The architectural contract was approved before implementation. Gate 1 initialized Git, created and
 tested the shared contracts, gateway protocols, initial migration, state/release machines, and
@@ -63,7 +63,7 @@ Configuration precedence will be defaults < config file < explicit CLI flags. En
 5. A hard rejection requires high-confidence evidence recorded with the decision.
 6. Job fingerprints and application idempotency keys prevent duplicate submission.
 7. An uncertain submission is terminal and is never retried automatically.
-8. An unknown required field, CAPTCHA, login requirement, changed form, or policy gap causes a per-application skip.
+8. An unknown required field, login requirement, incompatible changed form, or policy gap causes a per-application skip. CAPTCHA is recorded and always blocks CAPTCHA interaction and submission; submit-disabled shadow may still validate ordinary mapped fields without touching it.
 9. Offline mode cannot reach a non-loopback address, instantiate a paid provider, or invoke a real submission adapter.
 10. Shadow mode can inspect and fill real forms but has no code path capable of final submission.
 11. Generic ATS support remains parse/map/fill-only until separately validated.
@@ -1443,7 +1443,7 @@ After the required gate, type checking (`mypy` or `pyright`) and the complete te
 ## 13. Risks and decisions requiring review
 
 1. **No Git repository:** isolated worktrees and the required contract commit are impossible until Git is initialized. Proposed action after approval: initialize, make a source-baseline commit, then a separate interface-freeze commit.
-2. **Candidate confirmation boundary:** the exact resume file/hash is now frozen, and the public repository revisions are recorded. Six explicitly marked personal incident stories (96, 133, 163, 165, 166, and 169) still require candidate confirmation because documents and repositories cannot prove personal recollection. No pilot dossier or live release is frozen until those answers are confirmed.
+2. **Candidate confirmation boundary:** the exact resume file/hash and public repository revisions are recorded. The candidate explicitly confirmed all six personal incident stories (96, 133, 163, 165, 166, and 169) on 2026-07-23. Their wording remains bounded by the confirmed calibration; no unrecorded people, project names, or outcomes may be invented.
 3. **Role-dependent availability:** the candidate is immediately available remotely and available for onsite full-time work from {{AVAILABILITY_DATE}}. Until form context can select the correct policy value deterministically, an ambiguous required start-date field must skip rather than flatten these into one date. Sponsorship alone has only the bounded-research A/B exception defined in section 5.5.
 4. **Pilot lifecycle:** the attended pilot runs against a policy-frozen release; only its persisted three-application evidence can advance that release to `PILOT_APPROVED` for live use.
 5. **ATS drift:** fixture tests cannot establish permanent real-form compatibility. Form signatures, shadow canaries, confirmation evidence, and fail-closed changed-form handling mitigate but cannot promise 100% reliability.
@@ -1451,7 +1451,7 @@ After the required gate, type checking (`mypy` or `pyright`) and the complete te
 7. **Provider isolation:** Python cannot enforce interfaces as a security boundary by itself. Import checks, injected capabilities, network guards, provider construction checks, and audit counters provide layered enforcement.
 8. **SQLite concurrency:** the intended runtime is one local orchestrator. WAL, short transactions, and optimistic versions are sufficient; multi-host workers are out of scope.
 9. **Golden writing brittleness:** goldens will check facts, policy, banned markers, structure, and bounded similarity rather than exact prose equality.
-10. **External validation:** shadow/pilot require later explicit network and submission authorization. They are not part of automated development or this planning phase.
+10. **External validation:** one attended submit-disabled Example Target Company shadow sample has completed. Broader shadow measurement and pilot still require explicit network authorization; pilot additionally requires attended submission authorization. Neither is part of automated CI.
 11. **Throughput pressure:** 100 submissions/hour is a measured peak capacity, not a safety override or guaranteed real-world rate. Isolated contexts, staged promotion, per-company serialization, backpressure, and campaign breakers prevent throughput from hiding systemic errors.
 12. **Failure-data sensitivity:** exact failed form responses can contain contact, demographic, salary, or authorization data. The local ledger must retain them for diagnosis as requested, but logs/reports use redacted previews, artifact access follows local filesystem permissions, and model reuse is prohibited unless the field's allowed-use policy permits it.
 13. **Stale packages:** a form or job may change between inventory and submission. Every package expires, the job is reopened, and the form/question signature is revalidated; incompatible drift causes a skip rather than live regeneration.
@@ -1486,4 +1486,4 @@ Gate 1 is authorized with these final decisions:
 
 The two-phase form issue is resolved architecturally: preparation includes read-only form inventory because custom questions often cannot be known earlier; submission later reopens and verifies the form from a frozen package.
 
-The completed calibration input is `NoPe_Candidate_Calibration_Completed_v2.md` (SHA-256 `9a792baaab5e79e0cfee8150f5109ccc04cb0b83de86b9940b9861b9a219d8f4`). It is candidate input, not automatically verified evidence. Revision 2 resolves the current/permanent location, Canada authorization, internship-date disclosure boundary, and country-specific salary targets. The missing resume, the mismatched answer to question 59, and every item marked `CONFIRM`/`CONFIRM BEFORE PILOT` remain unresolved and ineligible for live claims until verified.
+The completed calibration input is `NoPe_Candidate_Calibration_Completed_v2.md` (SHA-256 `35425d795525fb7a09457d31b6a1572e40d741cd45b54cca6b6dd8598aa2a242`). It is candidate input, not automatically verified documentary evidence. The current/permanent location, country-specific authorization, internship-date disclosure boundary, salary targets, six personal stories, and no-non-compete/legal-restriction clarification are resolved. Country-specific work authorization remains unchanged: India is verified; no universal authorization is inferred.

@@ -24,6 +24,7 @@ _SEMANTIC_ALIASES: tuple[tuple[str, tuple[str, ...]], ...] = (
         ("authorized to work", "work authorization", "legally authorized"),
     ),
     ("sponsorship", ("sponsorship", "visa sponsorship", "require sponsorship")),
+    ("current_country", ("country", "country of residence")),
     ("demographic_race", ("race", "ethnicity", "race/ethnicity")),
     ("demographic_gender", ("gender", "gender identity")),
     ("demographic_veteran", ("veteran", "veteran status")),
@@ -70,6 +71,10 @@ class ATSAdapter(ABC):
         captcha = self._captcha_detected(snapshot)
         login = self._login_required(snapshot)
         active_fields = tuple(field for field in snapshot.fields if not field.disabled)
+        # File inputs are validated independently by frozen path/hash and positive
+        # upload evidence. ATS clients often remove them after acceptance, so they
+        # must not create a false structural drift after a successful upload.
+        structural_fields = tuple(field for field in active_fields if field.kind != "file")
         form_signature = sha256_contract(
             {
                 "ats_kind": self.ats_kind.value,
@@ -87,7 +92,7 @@ class ATSAdapter(ABC):
                             for option in field.options
                         ],
                     }
-                    for field in active_fields
+                    for field in structural_fields
                 ],
             }
         )

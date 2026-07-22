@@ -26,6 +26,7 @@ class ObservedField(ContractModel):
         "tel",
         "textarea",
         "select",
+        "combobox",
         "radio",
         "checkbox",
         "file",
@@ -118,4 +119,3 @@ class FailureArtifact(ContractModel):
     proposed_response: ProposedResponse
     observed_value: JsonPayload
     required_value: JsonPayload
-

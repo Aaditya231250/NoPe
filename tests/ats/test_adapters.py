@@ -54,6 +54,27 @@ def test_sensitive_fields_are_marked_from_semantics() -> None:
     assert authorization.sensitive is True
 
 
+def test_country_combobox_maps_to_current_country() -> None:
+    snapshot = FormSnapshot(
+        final_url="http://localhost:8000/greenhouse/job-1",
+        form_locator="#greenhouse-form",
+        fields=(
+            ObservedField(
+                stable_key="country",
+                locator_key="#country",
+                label="Country",
+                kind="combobox",
+                required=True,
+            ),
+        ),
+    )
+
+    form_map = GreenhouseAdapter().inspect("application-1", snapshot)
+
+    assert form_map.questions[0].semantic_key == "current_country"
+    assert form_map.unknown_required_question_ids == ()
+
+
 def test_signature_changes_when_required_options_change() -> None:
     snapshot = FormSnapshot.model_validate_json(
         (FIXTURES / "greenhouse.json").read_text(encoding="utf-8")
@@ -63,6 +84,34 @@ def test_signature_changes_when_required_options_change() -> None:
     adapter = GreenhouseAdapter()
     assert adapter.inspect("application-1", snapshot).form_signature != adapter.inspect(
         "application-1", changed
+    ).form_signature
+
+
+def test_file_input_removal_does_not_change_structural_signature() -> None:
+    email = ObservedField(
+        stable_key="email",
+        locator_key="#email",
+        label="Email",
+        kind="email",
+        required=True,
+    )
+    resume = ObservedField(
+        stable_key="resume",
+        locator_key="#resume",
+        label="Resume/CV",
+        kind="file",
+        required=True,
+    )
+    with_file = FormSnapshot(
+        final_url="http://localhost:8000/greenhouse/job-1",
+        form_locator="#greenhouse-form",
+        fields=(email, resume),
+    )
+    after_upload = with_file.model_copy(update={"fields": (email,)})
+    adapter = GreenhouseAdapter()
+
+    assert adapter.inspect("application-1", with_file).form_signature == adapter.inspect(
+        "application-1", after_upload
     ).form_signature
 
 

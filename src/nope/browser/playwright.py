@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import json
+import re
+from pathlib import Path
 
 from playwright.async_api import (
     Browser,
     BrowserContext,
+    Locator,
     Page,
     Playwright,
     Request,
@@ -67,8 +70,21 @@ _FORM_SNAPSHOT_SCRIPT = r"""
     return style.display !== 'none' && style.visibility !== 'hidden' &&
       element.getClientRects().length > 0;
   }
+  function duplicateValidationProxy(element) {
+    return element.getAttribute('aria-hidden') === 'true' &&
+      element.getAttribute('tabindex') === '-1' &&
+      String(element.className || '').includes('requiredInput');
+  }
+  function widgetInternalControl(element) {
+    return String(element.className || '').includes('iti__search-input') &&
+      element.getAttribute('role') === 'combobox' &&
+      String(element.getAttribute('aria-controls') || '').includes('country-listbox');
+  }
 
   for (const element of controls) {
+    // React Select emits an invisible required-input proxy next to the visible
+    // combobox. It is validation plumbing, not a second candidate question.
+    if (duplicateValidationProxy(element) || widgetInternalControl(element)) continue;
     const tag = element.tagName.toLowerCase();
     const inputType = tag === 'input' ? (element.type || 'text').toLowerCase() : tag;
     if (inputType === 'submit' || inputType === 'button' || inputType === 'reset' ||
@@ -88,8 +104,9 @@ _FORM_SNAPSHOT_SCRIPT = r"""
       continue;
     }
     let kind = inputType;
+    if (element.getAttribute('role') === 'combobox') kind = 'combobox';
     if (!['text','email','tel','textarea','select','checkbox','file','hidden'].includes(kind)) {
-      kind = 'unsupported';
+      if (kind !== 'combobox') kind = 'unsupported';
     }
     fields.push({
       stable_key: element.name || element.id || label(element), locator_key: locator(element),
@@ -113,8 +130,11 @@ _FORM_SNAPSHOT_SCRIPT = r"""
     page_text: document.body?.innerText || '',
     iframe_urls: iframeUrls,
     submit_locator: submit ? locator(submit) : null,
-    role_active: !/(position|role|job) (is |has been )?(closed|filled|no longer available)/i
-      .test(document.body?.innerText || ''),
+    role_active: !(
+      /(position|role|job) (is |has been )?(closed|filled|no longer available)/i.test(
+        document.body?.innerText || ''
+      ) || /job (you requested )?(was )?not found/i.test(document.body?.innerText || '')
+    ),
   };
 }
 """
@@ -148,6 +168,19 @@ class NativePlaywrightSession(BrowserSession):
         await self._page.route("**/*", guard_navigation)
         try:
             await self._page.goto(url, wait_until="domcontentloaded")
+            await self._page.wait_for_load_state("load", timeout=15_000)
+            # ATS front ends commonly hydrate after DOMContentLoaded. A small,
+            # bounded settle window avoids writing into server-rendered controls
+            # that are about to be replaced, without requiring network-idle on
+            # pages that keep analytics connections open.
+            await self._page.wait_for_timeout(750)
+        except PlaywrightTimeoutError as error:
+            if self._navigation_error is not None:
+                raise self._navigation_error from error
+            raise BrowserSafetyError(
+                "PAGE_NOT_SETTLED",
+                "page did not finish loading before form handling",
+            ) from error
         except PlaywrightError as error:
             if self._navigation_error is not None:
                 raise self._navigation_error from error
@@ -175,6 +208,11 @@ class NativePlaywrightSession(BrowserSession):
                         accepted=False, validation_message="upload path missing"
                     )
                 await locator.set_input_files(upload_path)
+                if not await self._file_upload_confirmed(locator, upload_path):
+                    return FieldWriteResult(
+                        accepted=False,
+                        validation_message="file upload lacks positive filename evidence",
+                    )
             elif field.kind == "select":
                 selected = self._string_value(value)
                 exact_option = next(
@@ -191,6 +229,30 @@ class NativePlaywrightSession(BrowserSession):
                         validation_message="select option is not an exact label/value match",
                     )
                 await locator.select_option(value=exact_option.value)
+            elif field.kind == "combobox":
+                selected = self._string_value(value)
+                await locator.click()
+                await locator.fill(selected)
+                visible_options = self._page.locator('[role="option"]:visible')
+                try:
+                    await visible_options.first.wait_for(state="visible", timeout=10_000)
+                except PlaywrightTimeoutError:
+                    return FieldWriteResult(
+                        accepted=False,
+                        validation_message="combobox has no visible exact option match",
+                    )
+                selected_key = self._combobox_option_key(selected)
+                exact_matches = [
+                    option
+                    for option in await visible_options.all()
+                    if self._combobox_option_key(await option.inner_text()) == selected_key
+                ]
+                if len(exact_matches) != 1:
+                    return FieldWriteResult(
+                        accepted=False,
+                        validation_message="combobox exact option match is ambiguous",
+                    )
+                await exact_matches[0].click()
             elif field.kind == "radio":
                 selected = self._string_value(value)
                 group_name = await locator.get_attribute("name")
@@ -221,7 +283,7 @@ class NativePlaywrightSession(BrowserSession):
                     await locator.uncheck()
             else:
                 await locator.fill(self._string_value(value))
-            invalid = await locator.get_attribute("aria-invalid")
+            invalid = None if field.kind == "file" else await locator.get_attribute("aria-invalid")
             if invalid == "true":
                 return FieldWriteResult(
                     accepted=False,
@@ -265,6 +327,31 @@ class NativePlaywrightSession(BrowserSession):
         if not isinstance(value, (str, int, float)) or isinstance(value, bool):
             raise BrowserSafetyError("FIELD_VALUE_INVALID", "field response must be scalar text")
         return str(value)
+
+    @staticmethod
+    def _combobox_option_key(value: str) -> str:
+        normalized = " ".join(value.split())
+        return re.sub(r"\s+\+\d[\d ()-]*$", "", normalized)
+
+    async def _file_upload_confirmed(self, locator: Locator, upload_path: str) -> bool:
+        expected_name = Path(upload_path).name
+        try:
+            if await locator.count():
+                observed_name = await locator.evaluate(
+                    "element => element.files?.[0]?.name || null"
+                )
+                if observed_name == expected_name:
+                    return True
+        except PlaywrightError:
+            # Some ATS clients replace the input immediately after accepting a
+            # file. In that specific case require visible filename evidence.
+            pass
+        filename = self._page.get_by_text(expected_name, exact=True)
+        try:
+            await filename.first.wait_for(state="visible", timeout=15_000)
+        except PlaywrightTimeoutError:
+            return False
+        return True
 
 
 class NativePlaywrightSessionFactory:
