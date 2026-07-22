@@ -64,6 +64,7 @@ class BrowserManager:
         self._adapters = adapter_registry or ATSAdapterRegistry()
         self._navigation = navigation_policy or BrowserNavigationPolicy()
         self._runs: dict[str, _Run] = {}
+        self._recorded_evaluation_ids: set[str] = set()
 
     async def open_form(self, request: OpenFormRequest) -> OpenFormResult:
         if request.browser_run_id in self._runs:
@@ -112,6 +113,11 @@ class BrowserManager:
         form_map = run.adapter.inspect(request.application_id, run.snapshot)
         await self._record_open_blockers(run, form_map)
         return form_map
+
+    def source_text(self, browser_run_id: str, application_id: str) -> str:
+        """Return the already-captured page text without another network navigation."""
+
+        return self._run(browser_run_id, application_id).snapshot.page_text
 
     async def fill_form(self, request: FillFormRequest) -> FillFormResult:
         run = self._run(request.browser_run_id, request.application_id)
@@ -262,10 +268,7 @@ class BrowserManager:
 
     @staticmethod
     def _require_supported_and_safe(run: _Run, form_map: FormMap) -> None:
-        if (
-            form_map.captcha_detected
-            and run.request.capabilities.mode is not RuntimeMode.SHADOW
-        ):
+        if form_map.captcha_detected and run.request.capabilities.mode is not RuntimeMode.SHADOW:
             raise BrowserSafetyError("CAPTCHA_DETECTED", "CAPTCHA blocks automated form handling")
         if form_map.login_required:
             raise BrowserSafetyError("LOGIN_REQUIRED", "login-gated form handling is forbidden")
@@ -276,7 +279,7 @@ class BrowserManager:
 
     async def _record_open_blockers(self, run: _Run, form_map: FormMap) -> None:
         if form_map.captcha_detected:
-            await self._failure_sink.record_evaluation(
+            await self._record_evaluation_once(
                 self._browser_evaluation(
                     run=run,
                     guardrail_id="browser.no_captcha_bypass",
@@ -285,7 +288,7 @@ class BrowserManager:
                 )
             )
         if form_map.login_required:
-            await self._failure_sink.record_evaluation(
+            await self._record_evaluation_once(
                 self._browser_evaluation(
                     run=run,
                     guardrail_id="browser.no_login_automation",
@@ -293,6 +296,12 @@ class BrowserManager:
                     detail="login requirement detected; credentials were not entered",
                 )
             )
+
+    async def _record_evaluation_once(self, evaluation: GuardrailEvaluation) -> None:
+        if evaluation.evaluation_id in self._recorded_evaluation_ids:
+            return
+        await self._failure_sink.record_evaluation(evaluation)
+        self._recorded_evaluation_ids.add(evaluation.evaluation_id)
 
     def _browser_evaluation(
         self,
@@ -331,9 +340,7 @@ class BrowserManager:
     ) -> None:
         frozen_keys = {question.stable_key for question in plan.form_map.questions}
         unknown_ids = set(current_map.unknown_required_question_ids)
-        prepared_question_ids = {
-            binding.response.question_id for binding in plan.bindings
-        }
+        prepared_question_ids = {binding.response.question_id for binding in plan.bindings}
         blockers = tuple(
             question
             for question in current_map.questions
@@ -519,10 +526,7 @@ class BrowserManager:
         invisible_keys = {
             field.stable_key
             for field in snapshot.fields
-            if field.required
-            and not field.visible
-            and not field.disabled
-            and field.kind != "file"
+            if field.required and not field.visible and not field.disabled and field.kind != "file"
         }
         if not invisible_keys:
             return
@@ -614,9 +618,7 @@ class BrowserManager:
                 form_signature_after=form_map.form_signature,
                 attempted_at=now,
             )
-        if field.kind in {"hidden", "unsupported"} or (
-            not field.visible and field.kind != "file"
-        ):
+        if field.kind in {"hidden", "unsupported"} or (not field.visible and field.kind != "file"):
             return FormFillAttempt(
                 fill_attempt_id=sha256_contract(
                     {"response_id": binding.response.response_id, "result": "widget_unsupported"}

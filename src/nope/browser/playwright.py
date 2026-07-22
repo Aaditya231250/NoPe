@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 from pathlib import Path
@@ -51,6 +52,9 @@ _FORM_SNAPSHOT_SCRIPT = r"""
       const explicit = document.querySelector('label[for="' + esc(element.id) + '"]');
       if (explicit?.textContent) return explicit.textContent.trim();
     }
+    const applicationQuestion = element.closest('.application-question');
+    const questionPrompt = applicationQuestion?.querySelector(':scope > label');
+    if (questionPrompt?.textContent) return questionPrompt.textContent.trim();
     const wrapping = element.closest('label');
     if (wrapping?.textContent) return wrapping.textContent.trim();
     const fieldset = element.closest('fieldset');
@@ -61,9 +65,20 @@ _FORM_SNAPSHOT_SCRIPT = r"""
   }
   function help(element) {
     const describedBy = element.getAttribute('aria-describedby');
-    if (!describedBy) return null;
-    return describedBy.split(/\s+/).map(id => document.getElementById(id)?.textContent?.trim())
-      .filter(Boolean).join(' ') || null;
+    if (describedBy) {
+      const described = describedBy.split(/\s+/)
+        .map(id => document.getElementById(id)?.textContent?.trim())
+        .filter(Boolean).join(' ');
+      if (described) return described;
+    }
+    let ancestor = element.parentElement;
+    let context = null;
+    for (let depth = 0; ancestor && depth < 8; depth += 1, ancestor = ancestor.parentElement) {
+      if (ancestor === form || ancestor === document.body) break;
+      const text = String(ancestor.innerText || '').replace(/\s+/g, ' ').trim();
+      if (text.length > 2 && text.length <= 800) context = text;
+    }
+    return context;
   }
   function visible(element) {
     const style = window.getComputedStyle(element);
@@ -99,7 +114,10 @@ _FORM_SNAPSHOT_SCRIPT = r"""
         stable_key: key || label(element), locator_key: locator(element), label: label(element),
         help_text: help(element), kind: 'radio', required: radios.some(x => x.required),
         visible: radios.some(visible), disabled: radios.every(x => x.disabled),
-        options: radios.map(x => ({value: x.value, label: label(x)})),
+        options: radios.map(x => ({
+          value: x.value,
+          label: x.closest('label')?.textContent?.trim() || x.value,
+        })),
       });
       continue;
     }
@@ -154,9 +172,7 @@ class NativePlaywrightSession(BrowserSession):
         navigation_guard: NavigationGuard,
     ) -> str:
         async def guard_navigation(route: Route, request: Request) -> None:
-            top_level = (
-                request.is_navigation_request() and request.frame == self._page.main_frame
-            )
+            top_level = request.is_navigation_request() and request.frame == self._page.main_frame
             try:
                 navigation_guard(request.url, top_level=top_level)
             except BrowserSafetyError as error:
@@ -361,12 +377,14 @@ class NativePlaywrightSessionFactory:
         self._headless = headless
         self._playwright: Playwright | None = None
         self._browser: Browser | None = None
+        self._start_lock = asyncio.Lock()
 
     async def create(self, browser_run_id: str) -> BrowserSession:
         del browser_run_id
-        if self._playwright is None:
-            self._playwright = await async_playwright().start()
-            self._browser = await self._playwright.chromium.launch(headless=self._headless)
+        async with self._start_lock:
+            if self._playwright is None:
+                self._playwright = await async_playwright().start()
+                self._browser = await self._playwright.chromium.launch(headless=self._headless)
         if self._browser is None:
             raise RuntimeError("Playwright browser failed to start")
         context = await self._browser.new_context(accept_downloads=True)

@@ -29,6 +29,7 @@ class CandidateSettings(SettingsModel):
     preferred_name: str = ""
     email: str = ""
     phone: str = ""
+    current_company: str = ""
     current_city: str = ""
     current_country: str = ""
     graduation_date: str = ""
@@ -119,7 +120,8 @@ class PaidAISettings(SettingsModel):
     @model_validator(mode="after")
     def thresholds_are_monotonic_and_bounded(self) -> Self:
         if not (
-            self.warning_usd <= self.disable_deep_research_usd
+            self.warning_usd
+            <= self.disable_deep_research_usd
             <= self.hard_stop_usd
             <= self.total_budget_usd
         ):
@@ -278,4 +280,3 @@ class NoPeSettings(SettingsModel):
             sort_keys=True,
         )
         return hashlib.sha256(payload.encode()).hexdigest()
-

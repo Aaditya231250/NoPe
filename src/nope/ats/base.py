@@ -13,6 +13,7 @@ _SEMANTIC_ALIASES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("full_name", ("full name", "name")),
     ("email", ("email", "email address")),
     ("phone", ("phone", "phone number", "mobile")),
+    ("current_company", ("current company", "current organization", "employer")),
     ("resume", ("resume", "cv", "resume/cv")),
     ("cover_letter", ("cover letter",)),
     ("linkedin_url", ("linkedin", "linkedin profile", "linkedin url")),
@@ -48,7 +49,7 @@ def _normalized(value: str) -> str:
 
 
 def semantic_key_for(field: ObservedField) -> str | None:
-    candidate = _normalized(f"{field.stable_key} {field.label}")
+    candidate = _normalized(f"{field.stable_key} {field.label} {field.help_text or ''}")
     for semantic_key, aliases in _SEMANTIC_ALIASES:
         if any(_normalized(alias) in candidate for alias in aliases):
             return semantic_key
@@ -103,9 +104,7 @@ class ATSAdapter(ABC):
         for field in active_fields:
             occurrence = stable_key_counts.get(field.stable_key, 0) + 1
             stable_key_counts[field.stable_key] = occurrence
-            stable_key = (
-                field.stable_key if occurrence == 1 else f"{field.stable_key}#{occurrence}"
-            )
+            stable_key = field.stable_key if occurrence == 1 else f"{field.stable_key}#{occurrence}"
             semantic_key = semantic_key_for(field)
             question_id = sha256_contract(
                 {
@@ -185,10 +184,7 @@ class ATSAdapter(ABC):
     @staticmethod
     def _login_required(snapshot: FormSnapshot) -> bool:
         text = snapshot.page_text.casefold()
-        if any(
-            "password" in field.stable_key
-            for field in snapshot.fields
-        ):
+        if any("password" in field.stable_key for field in snapshot.fields):
             return True
         return any(
             phrase in text

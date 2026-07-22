@@ -75,6 +75,48 @@ def test_country_combobox_maps_to_current_country() -> None:
     assert form_map.unknown_required_question_ids == ()
 
 
+def test_current_company_is_a_deterministic_candidate_field() -> None:
+    snapshot = FormSnapshot(
+        final_url="http://localhost:8000/lever/job-1",
+        form_locator="form",
+        fields=(
+            ObservedField(
+                stable_key="org",
+                locator_key="input[name=org]",
+                label="Current company",
+                kind="text",
+                required=True,
+            ),
+        ),
+    )
+
+    form_map = LeverAdapter().inspect("application-1", snapshot)
+
+    assert form_map.questions[0].semantic_key == "current_company"
+    assert form_map.unknown_required_question_ids == ()
+
+
+def test_accessible_question_context_participates_in_semantic_mapping() -> None:
+    snapshot = FormSnapshot(
+        final_url="http://localhost:8000/lever/job-1",
+        form_locator="form",
+        fields=(
+            ObservedField(
+                stable_key="cards[field0]",
+                locator_key="input[name=cards\\[field0\\]]",
+                label="Yes",
+                help_text="Are you legally authorized to work in India? Yes No",
+                kind="radio",
+                required=True,
+            ),
+        ),
+    )
+
+    form_map = LeverAdapter().inspect("application-1", snapshot)
+
+    assert form_map.questions[0].semantic_key == "work_authorization"
+
+
 def test_signature_changes_when_required_options_change() -> None:
     snapshot = FormSnapshot.model_validate_json(
         (FIXTURES / "greenhouse.json").read_text(encoding="utf-8")
@@ -82,9 +124,10 @@ def test_signature_changes_when_required_options_change() -> None:
     changed_field = snapshot.fields[1].model_copy(update={"required": False})
     changed = snapshot.model_copy(update={"fields": (snapshot.fields[0], changed_field)})
     adapter = GreenhouseAdapter()
-    assert adapter.inspect("application-1", snapshot).form_signature != adapter.inspect(
-        "application-1", changed
-    ).form_signature
+    assert (
+        adapter.inspect("application-1", snapshot).form_signature
+        != adapter.inspect("application-1", changed).form_signature
+    )
 
 
 def test_file_input_removal_does_not_change_structural_signature() -> None:
@@ -110,9 +153,10 @@ def test_file_input_removal_does_not_change_structural_signature() -> None:
     after_upload = with_file.model_copy(update={"fields": (email,)})
     adapter = GreenhouseAdapter()
 
-    assert adapter.inspect("application-1", with_file).form_signature == adapter.inspect(
-        "application-1", after_upload
-    ).form_signature
+    assert (
+        adapter.inspect("application-1", with_file).form_signature
+        == adapter.inspect("application-1", after_upload).form_signature
+    )
 
 
 def test_captcha_and_login_markers_are_observed_without_bypass() -> None:

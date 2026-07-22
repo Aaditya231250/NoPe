@@ -15,6 +15,7 @@ from nope.cli.doctor import doctor_payload
 from nope.cli.inspection import ledger_app, release_app
 from nope.cli.model import model_app
 from nope.cli.safety import safety_app
+from nope.cli.shadow import shadow_app
 from nope.config.loader import ConfigurationLoadError, load_settings
 from nope.contracts.enums import RuntimeMode
 from nope.persistence.engine import DEFAULT_DATABASE_URL, create_sqlite_engine, migrate_database
@@ -30,6 +31,7 @@ app.add_typer(ledger_app, name="ledger")
 app.add_typer(model_app, name="model")
 app.add_typer(release_app, name="release")
 app.add_typer(safety_app, name="safety")
+app.add_typer(shadow_app, name="shadow")
 
 
 @app.callback()

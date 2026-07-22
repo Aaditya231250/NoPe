@@ -1,6 +1,6 @@
 # NoPe V1.1 — Architecture and Delivery Plan
 
-**Status:** Offline implementation and adversarial completion gate passed. Gate 1 was frozen at commit `5795363`; the foundation, provider/persistence, writing/audit, browser/ATS, first executable vertical slice, and cross-boundary adversarial suite are complete. On 2026-07-23 an attended, submit-disabled one-job shadow validation completed all seven fields on the active Example Target Company Greenhouse form; general shadow campaigns, pilot, and live remain locked.
+**Status:** Offline implementation and adversarial completion gate passed. Gate 1 was frozen at commit `5795363`; the foundation, provider/persistence, writing/audit, browser/ATS, first executable vertical slice, and cross-boundary adversarial suite are complete. On 2026-07-23 an attended, submit-disabled five-job shadow batch verified bounded model/browser concurrency: four active Greenhouse/Lever forms filled every safely prepared field (29/29 attempts), while one Lever form stopped before writing on three unknown required questions. Exact failure context was retained for a later reviewed release. General discovery campaigns, pilot, and live remain locked.
 **Authority:** `PRD.md`, `AGENTS.md`, `CODEX_MASTER_PROMPT.md`, `VOICE_SPEC.md`, and the hash-verified `nope_revision_pack/PLAN_AMENDMENTS_V1_1.md`.  
 **Lead:** Primary Codex agent, acting as architect and integrator.  
 **Last updated:** 2026-07-23.
@@ -1191,6 +1191,11 @@ nope release begin-pilot
 nope release approve-pilot
 nope campaign prepare --target 1200
 nope run --mode offline_fixture
+nope shadow batch --manifest ./config/shadow-batch.local.yaml \
+  --config ./config/candidate.local.yaml --resume ./resume.pdf \
+  --endpoint AZURE_RESPONSES_URL --deployment DEPLOYMENT \
+  --output ./artifacts/shadow-batch --execute-paid-calls
+# Future formal-gate surface; still locked:
 nope run --mode shadow --limit 20 --enable-external-network
 nope run --mode pilot --limit 3 --attended \
   --enable-external-network --enable-paid-ai --enable-submit
@@ -1451,7 +1456,7 @@ After the required gate, type checking (`mypy` or `pyright`) and the complete te
 7. **Provider isolation:** Python cannot enforce interfaces as a security boundary by itself. Import checks, injected capabilities, network guards, provider construction checks, and audit counters provide layered enforcement.
 8. **SQLite concurrency:** the intended runtime is one local orchestrator. WAL, short transactions, and optimistic versions are sufficient; multi-host workers are out of scope.
 9. **Golden writing brittleness:** goldens will check facts, policy, banned markers, structure, and bounded similarity rather than exact prose equality.
-10. **External validation:** one attended submit-disabled Example Target Company shadow sample has completed. Broader shadow measurement and pilot still require explicit network authorization; pilot additionally requires attended submission authorization. Neither is part of automated CI.
+10. **External validation:** one attended submit-disabled five-job shadow batch has completed across Greenhouse and Lever. It is an engineering canary, not the formal 20-form release gate. Broader shadow measurement and pilot still require explicit network authorization; pilot additionally requires attended submission authorization. Neither is part of automated CI.
 11. **Throughput pressure:** 100 submissions/hour is a measured peak capacity, not a safety override or guaranteed real-world rate. Isolated contexts, staged promotion, per-company serialization, backpressure, and campaign breakers prevent throughput from hiding systemic errors.
 12. **Failure-data sensitivity:** exact failed form responses can contain contact, demographic, salary, or authorization data. The local ledger must retain them for diagnosis as requested, but logs/reports use redacted previews, artifact access follows local filesystem permissions, and model reuse is prohibited unless the field's allowed-use policy permits it.
 13. **Stale packages:** a form or job may change between inventory and submission. Every package expires, the job is reopened, and the form/question signature is revalidated; incompatible drift causes a skip rather than live regeneration.
