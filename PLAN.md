@@ -658,6 +658,12 @@ The job fingerprint is a deterministic hash of normalized company, title, locati
 - required skip policies remain enabled;
 - prohibited role families cannot also be allowed.
 
+Unknown sponsorship has one narrow exception: after bounded research is exhausted, and only when
+`SPONSORSHIP_UNKNOWN` is the sole unresolved eligibility reason, a provisional deterministic fit
+tier may admit A/B roles if the frozen policy explicitly enables it. Tier C/reject roles become
+low-value rejections. Unknown authorization, citizenship/clearance, legal text, salary, or other
+required sensitive values never use this exception.
+
 ```python
 class ReleaseHashes(ContractModel):
     config_sha256: Sha256
@@ -1436,7 +1442,7 @@ After the required gate, type checking (`mypy` or `pyright`) and the complete te
 
 1. **No Git repository:** isolated worktrees and the required contract commit are impossible until Git is initialized. Proposed action after approval: initialize, make a source-baseline commit, then a separate interface-freeze commit.
 2. **Missing candidate artifacts:** the resume, repository/report links, writing samples, and confirmation of sensitive claims are absent. Implementation can build ingestion/calibration with fixtures, but no live dossier or release can be frozen truthfully yet.
-3. **Incomplete autonomy policy:** contact, authorization, sponsorship, salary, and allowed-country decisions remain intentionally unknown. Unknown required values must skip applications.
+3. **Incomplete autonomy policy:** contact, authorization, salary, and allowed-country decisions remain intentionally unknown. Unknown required values must skip applications; sponsorship alone has only the bounded-research A/B exception defined in section 5.5.
 4. **Pilot lifecycle:** the attended pilot runs against a policy-frozen release; only its persisted three-application evidence can advance that release to `PILOT_APPROVED` for live use.
 5. **ATS drift:** fixture tests cannot establish permanent real-form compatibility. Form signatures, shadow canaries, confirmation evidence, and fail-closed changed-form handling mitigate but cannot promise 100% reliability.
 6. **Submission ambiguity:** browser/network failure after a click can be unknowable. The terminal uncertain state and no-retry rule prioritize duplicate prevention over throughput.
@@ -1474,6 +1480,7 @@ Gate 1 is authorized with these final decisions:
 4. Exact sensitive values may be stored locally with sensitivity labels and redaction from logs/reports. Alex identifies as Asian. Demographic answers use the frozen policy only when the form offers an exact compatible choice.
 5. Alex is an Indian citizen and verified as authorized to work in India. The completed questionnaire explicitly records no current US, Canadian, or UK authorization and sponsorship required there; no global work authorization is inferred from citizenship or willingness to relocate.
 6. The initial campaign stops on the first uncertain submission. The 20-form labeled shadow gate and three attended pilot submissions remain mandatory before live approval.
+7. Sponsorship-unknown roles may continue only after bounded research, only when sponsorship is the sole unresolved reason, and only at deterministic Tier A or B under the frozen policy.
 
 The two-phase form issue is resolved architecturally: preparation includes read-only form inventory because custom questions often cannot be known earlier; submission later reopens and verifies the form from a frozen package.
 
