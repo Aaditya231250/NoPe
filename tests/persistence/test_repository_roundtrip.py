@@ -13,6 +13,7 @@ from nope.contracts.enums import (
     ApplicationState,
     ATSKind,
     EligibilityOutcome,
+    FitTier,
     OpportunityKind,
     ReleaseState,
     RuntimeMode,
@@ -20,21 +21,28 @@ from nope.contracts.enums import (
 from nope.contracts.evidence import EvidenceBoundValue
 from nope.contracts.jobs import CanonicalJob, Company, SalaryRange
 from nope.contracts.releases import ReleaseHashes, RunRelease
+from nope.contracts.research import ResearchEvidence
+from nope.contracts.scoring import FitComponents, FitScore
 from nope.persistence.models import (
     ApplicationRecord,
     AuditEventRecord,
     BrowserRunRecord,
+    JobSnapshotRecord,
     ModelCallRecord,
     RunRecord,
 )
+from nope.persistence.repositories import LedgerIntegrityError
 from nope.persistence.schema_v1 import (
     audit_events,
     browser_runs,
     candidate_facts,
     eligibility_decisions,
+    fit_scores,
+    job_snapshots,
     jobs,
     model_calls,
     project_cards,
+    research_evidence,
     runs,
 )
 from nope.persistence.uow import UnitOfWork
@@ -160,7 +168,19 @@ def test_all_foundation_repositories_write_valid_frozen_schema_rows(
             ),
             recorded_at=NOW,
         )
-        ledger.insert_job(_job(), observed_at=NOW)
+        assert ledger.insert_job(_job(), observed_at=NOW)
+        ledger.record_job_snapshot(
+            JobSnapshotRecord(
+                snapshot_id="snapshot-roundtrip",
+                job_id="job-roundtrip",
+                source_url="https://example.test/job",
+                retrieved_at=NOW,
+                content_sha256=SHA_A,
+                parsed_payload={"parser": "ashby", "version": 1},
+                http_metadata={"etag": "fixture-etag"},
+                raw_artifact_path="fixtures/job.json",
+            )
+        )
         ledger.record_eligibility_decision(
             EligibilityDecision(
                 decision_id="decision-1",
@@ -179,6 +199,44 @@ def test_all_foundation_repositories_write_valid_frozen_schema_rows(
                 ),
                 policy_sha256=SHA_B,
                 decided_at=NOW,
+            )
+        )
+        ledger.record_research_evidence(
+            ResearchEvidence(
+                evidence_id="research-1",
+                company_id="company-roundtrip",
+                job_id="job-roundtrip",
+                topic="company_product",
+                claim="Roundtrip Co builds fixture systems.",
+                source_url="https://example.test/about",
+                source_sha256=SHA_B,
+                retrieved_at=NOW,
+                support_text="Fixture systems",
+                confidence=1.0,
+            ),
+            artifact_path="fixtures/about.html",
+        )
+        ledger.record_fit_score(
+            FitScore(
+                score_id="score-1",
+                job_id="job-roundtrip",
+                components=FitComponents(
+                    demonstrated_evidence=1.0,
+                    role_family_alignment=1.0,
+                    technical_overlap=1.0,
+                    level_compatibility=1.0,
+                    company_quality=1.0,
+                    location_authorization=1.0,
+                    career_goal_alignment=1.0,
+                    freshness=1.0,
+                ),
+                total=1.0,
+                tier=FitTier.A,
+                rationale=("deterministic fixture",),
+                candidate_fact_ids=("fact-1",),
+                research_evidence_ids=("research-1",),
+                scorer_version="fixture-v1",
+                scored_at=NOW,
             )
         )
         ledger.create_application(
@@ -258,7 +316,10 @@ def test_all_foundation_repositories_write_valid_frozen_schema_rows(
             candidate_facts,
             project_cards,
             jobs,
+            job_snapshots,
             eligibility_decisions,
+            research_evidence,
+            fit_scores,
             browser_runs,
             model_calls,
             audit_events,
@@ -267,3 +328,44 @@ def test_all_foundation_repositories_write_valid_frozen_schema_rows(
         finished_run = connection.execute(sa.select(runs)).mappings().one()
         assert finished_run["result"] == "passed"
         assert finished_run["counters"] == {"applications": 1}
+
+
+def test_reobserved_identical_job_updates_last_seen_without_duplicate(
+    ledger_engine: Engine,
+) -> None:
+    with UnitOfWork(ledger_engine) as ledger:
+        ledger.upsert_company(
+            Company(
+                company_id="company-roundtrip",
+                canonical_name="Roundtrip Co",
+                canonical_domain="example.test",
+            ),
+            recorded_at=NOW,
+        )
+        assert ledger.insert_job(_job(), observed_at=NOW)
+        assert not ledger.insert_job(_job(), observed_at=NOW + timedelta(hours=1))
+
+    with ledger_engine.connect() as connection:
+        rows = connection.execute(sa.select(jobs)).mappings().all()
+        assert len(rows) == 1
+        assert rows[0]["last_seen_at"] == (NOW + timedelta(hours=1)).replace(tzinfo=None)
+
+
+def test_job_fingerprint_cannot_be_reassigned_to_another_job_id(
+    ledger_engine: Engine,
+) -> None:
+    with pytest.raises(LedgerIntegrityError, match="identity conflicts"):
+        with UnitOfWork(ledger_engine) as ledger:
+            ledger.upsert_company(
+                Company(
+                    company_id="company-roundtrip",
+                    canonical_name="Roundtrip Co",
+                    canonical_domain="example.test",
+                ),
+                recorded_at=NOW,
+            )
+            ledger.insert_job(_job(), observed_at=NOW)
+            ledger.insert_job(
+                _job().model_copy(update={"job_id": "job-conflict"}),
+                observed_at=NOW,
+            )

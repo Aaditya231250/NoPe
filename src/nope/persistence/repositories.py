@@ -23,13 +23,16 @@ from nope.contracts.releases import (
     ReleaseHashes,
     RunRelease,
 )
+from nope.contracts.research import ResearchEvidence
 from nope.contracts.runtime import StateTransition, SubmissionResult
+from nope.contracts.scoring import FitScore
 from nope.contracts.writing import GroundedAnswer, GuardrailEvaluation, ProposedResponse
 from nope.persistence.models import (
     ApplicationRecord,
     AuditEventRecord,
     BrowserRunRecord,
     FailureCluster,
+    JobSnapshotRecord,
     ModelCallRecord,
     RecoveryAttempt,
     RunRecord,
@@ -47,11 +50,14 @@ from nope.persistence.schema_v1 import (
     candidate_facts,
     companies,
     eligibility_decisions,
+    fit_scores,
     guardrail_evaluations,
+    job_snapshots,
     jobs,
     model_calls,
     project_cards,
     release_gate_measurements,
+    research_evidence,
     run_releases,
     runs,
     submission_attempts,
@@ -350,7 +356,38 @@ class SqliteLedger:
                 .values(**values)
             )
 
-    def insert_job(self, job: CanonicalJob, *, observed_at: datetime) -> None:
+    def insert_job(self, job: CanonicalJob, *, observed_at: datetime) -> bool:
+        existing_rows = self.connection.execute(
+            sa.select(jobs.c.job_id, jobs.c.fingerprint).where(
+                sa.or_(
+                    jobs.c.job_id == job.job_id,
+                    jobs.c.fingerprint == job.fingerprint,
+                )
+            )
+        ).mappings().all()
+        if existing_rows:
+            if (
+                len(existing_rows) != 1
+                or existing_rows[0]["job_id"] != job.job_id
+                or existing_rows[0]["fingerprint"] != job.fingerprint
+            ):
+                raise LedgerIntegrityError("job identity conflicts with a persisted fingerprint")
+            self.connection.execute(
+                sa.update(jobs)
+                .where(jobs.c.job_id == job.job_id)
+                .values(
+                    canonical_url=job.canonical_url,
+                    application_url=job.application_url,
+                    title=job.title,
+                    role_family=job.role_family,
+                    level=job.level,
+                    employment_type=job.employment_type,
+                    canonical_payload=job.model_dump(mode="json"),
+                    parser_confidence=job.parser_confidence,
+                    last_seen_at=observed_at,
+                )
+            )
+            return False
         try:
             self.connection.execute(
                 sa.insert(jobs).values(
@@ -374,6 +411,15 @@ class SqliteLedger:
             )
         except IntegrityError as error:
             _raise_integrity(error, "job insert failed")
+        return True
+
+    def record_job_snapshot(self, snapshot: JobSnapshotRecord) -> None:
+        try:
+            self.connection.execute(
+                sa.insert(job_snapshots).values(**asdict(snapshot))
+            )
+        except IntegrityError as error:
+            _raise_integrity(error, "job snapshot insert failed")
 
     def record_eligibility_decision(self, decision: EligibilityDecision) -> None:
         try:
@@ -389,6 +435,30 @@ class SqliteLedger:
             )
         except IntegrityError as error:
             _raise_integrity(error, "eligibility decision insert failed")
+
+    def record_research_evidence(
+        self,
+        evidence: ResearchEvidence,
+        *,
+        artifact_path: str | None = None,
+    ) -> None:
+        try:
+            self.connection.execute(
+                sa.insert(research_evidence).values(
+                    **evidence.model_dump(mode="python"),
+                    artifact_path=artifact_path,
+                )
+            )
+        except IntegrityError as error:
+            _raise_integrity(error, "research evidence insert failed")
+
+    def record_fit_score(self, score: FitScore) -> None:
+        payload = score.model_dump(mode="python")
+        payload["tier"] = score.tier.value
+        try:
+            self.connection.execute(sa.insert(fit_scores).values(**payload))
+        except IntegrityError as error:
+            _raise_integrity(error, "fit score insert failed")
 
     # Application and response ledger ----------------------------------
     def create_application(self, record: ApplicationRecord) -> bool:

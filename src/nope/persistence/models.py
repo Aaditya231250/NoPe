@@ -44,6 +44,18 @@ class ApplicationRecord:
 
 
 @dataclass(frozen=True, slots=True)
+class JobSnapshotRecord:
+    snapshot_id: str
+    job_id: str
+    source_url: str
+    retrieved_at: datetime
+    content_sha256: str
+    parsed_payload: dict[str, Any]
+    http_metadata: dict[str, str] = field(default_factory=dict)
+    raw_artifact_path: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class BrowserRunRecord:
     browser_run_id: str
     application_id: str
@@ -153,4 +165,3 @@ def terminal_submission_state(outcome: SubmissionOutcome) -> ApplicationState:
     if outcome is SubmissionOutcome.UNCERTAIN:
         return ApplicationState.SUBMISSION_UNCERTAIN
     return ApplicationState.SUBMISSION_FAILED
-
