@@ -20,6 +20,28 @@ SENSITIVE_KEY_FRAGMENTS = frozenset(
         "token",
     }
 )
+SENSITIVE_EXACT_KEYS = frozenset(
+    {
+        "absolute_path",
+        "answer",
+        "artifact_path",
+        "availability_date",
+        "current_city",
+        "current_country",
+        "detail",
+        "github_url",
+        "graduation_date",
+        "linkedin_url",
+        "observed_value",
+        "portfolio_url",
+        "preferred_name",
+        "prompt",
+        "required_value",
+        "response",
+        "response_value",
+        "source_path",
+    }
+)
 
 PUBLIC_REDACTION_CLASSES = frozenset({"none", "public"})
 KNOWN_REDACTION_CLASSES = frozenset(
@@ -71,7 +93,9 @@ def redact_mapping(value: object) -> object:
         for raw_key, nested in value.items():
             key = str(raw_key)
             normalized_key = key.casefold()
-            if any(fragment in normalized_key for fragment in SENSITIVE_KEY_FRAGMENTS):
+            if normalized_key in SENSITIVE_EXACT_KEYS or any(
+                fragment in normalized_key for fragment in SENSITIVE_KEY_FRAGMENTS
+            ):
                 redacted[key] = redacted_marker(nested, classification=key)
             else:
                 redacted[key] = redact_mapping(nested)

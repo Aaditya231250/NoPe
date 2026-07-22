@@ -49,3 +49,27 @@ def test_untrusted_redaction_class_cannot_leak_through_the_marker() -> None:
 
     assert "private" not in str(marker)
     assert str(marker).startswith("[REDACTED:sensitive:")
+
+
+def test_candidate_paths_prompts_and_failed_values_never_enter_logs() -> None:
+    raw_values = (
+        "Alex",
+        "/Users/candidate/private/resume.pdf",
+        "Tell the model my private fact",
+        "exact failed answer",
+    )
+    processed = redact_event(
+        None,
+        "info",
+        {
+            "preferred_name": raw_values[0],
+            "source_path": raw_values[1],
+            "prompt": raw_values[2],
+            "observed_value": raw_values[3],
+            "company_name": "Public Fixture Co",
+        },
+    )
+
+    rendered = str(processed)
+    assert all(value not in rendered for value in raw_values)
+    assert processed["company_name"] == "Public Fixture Co"
