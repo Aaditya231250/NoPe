@@ -1,19 +1,38 @@
+import asyncio
 import hashlib
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
+import sqlalchemy as sa
+from browser.helpers import FakeSession, FakeSessionFactory, snapshot
 from pydantic import ValidationError
 
+from nope.ats import LeverAdapter
+from nope.browser import (
+    BrowserManager,
+    BrowserNavigationPolicy,
+    BrowserSafetyError,
+    InMemoryFrozenPackageStore,
+)
 from nope.config.settings import NoPeSettings
-from nope.contracts.enums import ATSKind
+from nope.contracts.enums import ApplicationState, ATSKind, CaptchaState, ReleaseState
 from nope.contracts.forms import ApplicationQuestion, FormMap
+from nope.contracts.releases import ReleaseHashes, RunRelease
+from nope.persistence.browser_sink import SqliteBrowserFailureSink
+from nope.persistence.engine import create_sqlite_engine, migrate_database
+from nope.persistence.schema_v1 import browser_runs, submission_attempts
+from nope.persistence.uow import UnitOfWork
 from nope.runtime.shadow_batch import (
     RequiredQuestionAnswer,
     ShadowBatchManifest,
     ShadowBatchOptions,
     ShadowFitAssessment,
     ShadowJobSeed,
+    _advance,
+    _Assessed,
+    _complete_one,
+    _Inventory,
     _ordinary_required_fallback,
     _question_batches,
     _raw_job_payload,
@@ -22,6 +41,8 @@ from nope.runtime.shadow_batch import (
     _relevant_context,
     _required_question_candidates,
     _response_value,
+    _seed_ledger,
+    _SystemClock,
 )
 
 pytestmark = pytest.mark.offline
@@ -1051,3 +1072,170 @@ def test_policy_owned_model_answer_is_rejected_even_with_a_matching_id() -> None
 
     assert reconciled.answers == ()
     assert reconciled.missing_question_ids == ("consent",)
+
+
+@pytest.mark.asyncio
+async def test_shadow_lever_late_captcha_is_terminal_without_submit_and_keeps_diagnostics(
+    tmp_path: Path,
+) -> None:
+    class PublicResolver:
+        def resolve(self, hostname: str, port: int) -> tuple[str, ...]:
+            del hostname, port
+            return ("93.184.216.34",)
+
+    database_url = f"sqlite:///{tmp_path / 'shadow-lever.db'}"
+    migrate_database(database_url)
+    engine = create_sqlite_engine(database_url)
+    output_path = tmp_path / "artifacts"
+    output_path.mkdir()
+    resume_path = tmp_path / "resume.pdf"
+    resume_path.write_bytes(b"fixture resume")
+    resume_sha256 = hashlib.sha256(resume_path.read_bytes()).hexdigest()
+    settings = NoPeSettings.model_validate(
+        {
+            "app_mode": "shadow",
+            "external_network_enabled": True,
+            "candidate": {"email": "candidate@example.test"},
+        }
+    )
+    manifest = ShadowBatchManifest(
+        jobs=(
+            ShadowJobSeed(
+                seed_id="lever-late-captcha",
+                ats_kind=ATSKind.LEVER,
+                url="https://jobs.lever.co/acme/role-1",
+                company_name="Acme",
+                role_title="Software Engineer",
+                location="India",
+            ),
+        )
+    )
+    release = RunRelease(
+        release_id="shadow-lever-release",
+        version=1,
+        state=ReleaseState.DRAFT,
+        hashes=ReleaseHashes(
+            config_sha256=settings.sha256(),
+            dossier_sha256="a" * 64,
+            resume_sha256=resume_sha256,
+            prompts_sha256="b" * 64,
+            code_contract_sha256="c" * 64,
+        ),
+        release_sha256="d" * 64,
+    )
+    run_id = "shadow-lever-run"
+    seeded = _seed_ledger(
+        engine=engine,
+        manifest=manifest,
+        release=release,
+        run_id=run_id,
+        resume_sha256=resume_sha256,
+        settings=settings,
+    )[0]
+    _advance(engine, run_id, seeded.application_id, (ApplicationState.SCORED,))
+    apply_url = "https://jobs.lever.co/acme/role-1/apply"
+    passive = snapshot(ATSKind.LEVER, final_url=apply_url)
+    interactive = passive.model_copy(
+        update={
+            "captcha_state": CaptchaState.INTERACTIVE_REQUIRED,
+            "captcha_provider": "hcaptcha",
+            "captcha_visible": True,
+        }
+    )
+    session = FakeSession(
+        (passive, passive, passive, passive, interactive),
+        prepare_error=BrowserSafetyError(
+            "CAPTCHA_INTERACTIVE_REQUIRED",
+            "hCaptcha became interactive during non-clicking preflight",
+        ),
+    )
+    package_store = InMemoryFrozenPackageStore()
+    browser = BrowserManager(
+        session_factory=FakeSessionFactory((session,)),
+        package_store=package_store,
+        failure_sink=SqliteBrowserFailureSink(engine),
+        clock=_SystemClock(),
+        policy_sha256=release.hashes.config_sha256,
+        navigation_policy=BrowserNavigationPolicy(resolver=PublicResolver()),
+    )
+    form_map = LeverAdapter().inspect(seeded.application_id, passive)
+    item = _Assessed(
+        inventory=_Inventory(
+            seeded=seeded,
+            form_map=form_map,
+            page_text=passive.page_text,
+            role_active=True,
+            captcha_detected=False,
+            captcha_state=CaptchaState.NONE,
+            login_required=False,
+            error_code=None,
+        ),
+        assessment=ShadowFitAssessment(
+            active_role=True,
+            india_eligible=True,
+            student_eligible=True,
+            fit_score=1,
+            fit_reasons=("fixture",),
+            evidence_gaps=(),
+            recommendation="proceed",
+            required_answers=(),
+        ),
+        model_error=None,
+    )
+
+    try:
+        result = await _complete_one(
+            engine=engine,
+            browser=browser,
+            package_store=package_store,
+            semaphore=asyncio.Semaphore(1),
+            item=item,
+            settings=settings,
+            release=release,
+            resume_path=resume_path,
+            capabilities=settings.capabilities(
+                run_id=run_id,
+                release=release,
+                attended=True,
+            ),
+            output_path=output_path,
+            run_id=run_id,
+            post_fill=None,
+        )
+
+        with UnitOfWork(engine) as ledger:
+            assert ledger.current_state(seeded.application_id) is ApplicationState.SKIPPED_CAPTCHA
+        with engine.connect() as connection:
+            browser_row = (
+                connection.execute(
+                    sa.select(browser_runs).where(
+                        browser_runs.c.application_id == seeded.application_id
+                    )
+                )
+                .mappings()
+                .one()
+            )
+            submit_count = connection.scalar(
+                sa.select(sa.func.count()).select_from(submission_attempts)
+            )
+
+        assert result.status == "shadow_blocked"
+        assert result.error_code == "CAPTCHA_INTERACTIVE_REQUIRED"
+        assert result.fill_attempt_count == 1
+        assert result.filled_count == 1
+        assert session.prepare_submission_count == 1
+        assert session.click_count == 0
+        assert submit_count == 0
+        assert browser_row["end_state"] == ApplicationState.SKIPPED_CAPTCHA.value
+        assert browser_row["result"] == "shadow_blocked"
+        assert browser_row["error_code"] == "CAPTCHA_INTERACTIVE_REQUIRED"
+        assert len(browser_row["artifact_paths"]) == 3
+        assert session.diagnostic_paths == [
+            (
+                str(output_path / "diagnostic-lever-late-captcha.png"),
+                str(output_path / "diagnostic-lever-late-captcha.html"),
+                str(output_path / "diagnostic-lever-late-captcha.json"),
+            )
+        ]
+    finally:
+        engine.dispose()

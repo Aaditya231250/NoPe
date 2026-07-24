@@ -127,6 +127,44 @@ async def test_submission_preflight_blocks_captcha_that_became_interactive_late(
 
 
 @pytest.mark.asyncio
+async def test_submission_preflight_records_pointer_activated_captcha() -> None:
+    url = "https://jobs.lever.co/acme/1/apply"
+    passive = snapshot(ATSKind.LEVER, final_url=url)
+    interactive = passive.model_copy(
+        update={
+            "captcha_state": CaptchaState.INTERACTIVE_REQUIRED,
+            "captcha_provider": "hcaptcha",
+            "captcha_visible": True,
+        }
+    )
+    session = FakeSession(
+        (passive, interactive),
+        prepare_error=BrowserSafetyError(
+            "CAPTCHA_INTERACTIVE_REQUIRED",
+            "hcaptcha CAPTCHA became interactive after pointer preflight",
+        ),
+    )
+    manager, sink, _ = manager_for(session)
+    request = open_request(ats_kind=ATSKind.LEVER, read_only=False, url=url).model_copy(
+        update={"capabilities": capabilities(RuntimeMode.PILOT)}
+    )
+    await manager.open_form(request)
+
+    with pytest.raises(BrowserSafetyError) as caught:
+        await manager.validate_submission_preflight(
+            request.browser_run_id,
+            request.application_id,
+        )
+
+    assert caught.value.code == "CAPTCHA_INTERACTIVE_REQUIRED"
+    assert session.prepare_submission_count == 1
+    assert session.click_count == 0
+    assert [evaluation.reason_code for evaluation in sink.evaluations] == [
+        GuardrailReasonCode.CAPTCHA_DETECTED
+    ]
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("kind", "adapter"),
     (

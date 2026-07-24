@@ -1,7 +1,10 @@
 # NoPe V1.1 — Known Risks
 
 1. **Lever live submission is not approved.** A dynamic hCaptcha may appear after form inventory.
-   NoPe skips that state and will not solve or bypass the challenge.
+   NoPe now probes the pointer/actionability boundary without clicking, records a challenge as
+   terminal `SKIPPED_CAPTCHA`, and preserves diagnostics and filled-field counts. This prevents a
+   pre-click challenge from being mislabeled as submission uncertainty, but it does not prove a
+   clean live submission; NoPe will not solve or bypass the challenge.
 2. **Ashby live submission is not approved.** Inventory and fill are mature, but the latest tied
    final response was an explicit anti-abuse denial. Disguising automation or altering browser
    fingerprints is outside the product boundary.

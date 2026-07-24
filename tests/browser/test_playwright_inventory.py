@@ -8,7 +8,7 @@ from playwright.async_api import async_playwright
 
 from nope.ats.greenhouse import GreenhouseAdapter
 from nope.ats.models import FormSnapshot, ObservedField
-from nope.browser.errors import SubmissionTransportError
+from nope.browser.errors import BrowserSafetyError, SubmissionTransportError
 from nope.browser.playwright import _FORM_SNAPSHOT_SCRIPT, NativePlaywrightSession
 
 pytestmark = pytest.mark.offline
@@ -481,12 +481,20 @@ async def test_submission_preflight_waits_for_delayed_ashby_field_autosave_respo
             <script>
               let pending = 0;
               window.blockedByPendingMutation = false;
+              window.autosaveFinished = false;
+              window.blurCount = 0;
+              document.querySelector('#name').addEventListener('blur', () => {
+                window.blurCount += 1;
+              });
               document.querySelector('#name').addEventListener('input', () => {
                 pending += 1;
                 fetch('/api/non-user-graphql?op=ApiSetFormValue', {
                   method: 'POST',
                   body: JSON.stringify({value: 'Alex Candidate'})
-                }).finally(() => { pending -= 1; });
+                }).finally(() => {
+                  pending -= 1;
+                  window.autosaveFinished = true;
+                });
               });
               document.querySelector('#submit').addEventListener('click', () => {
                 if (pending !== 0) {
@@ -526,6 +534,8 @@ async def test_submission_preflight_waits_for_delayed_ashby_field_autosave_respo
 
             write_result = await session.write_field(field, "Alex Candidate")
 
+            assert await page.evaluate("window.autosaveFinished") is True
+            assert await page.evaluate("window.blurCount") == 1
             await session.prepare_submission()
             observation = await session.click_submit()
 
@@ -544,6 +554,51 @@ async def test_submission_preflight_waits_for_delayed_ashby_field_autosave_respo
                     "url": "https://jobs.ashbyhq.com/api/non-user-application-form",
                 }
             ]
+        finally:
+            await context.close()
+            await browser.close()
+
+
+@pytest.mark.asyncio
+async def test_ashby_field_write_rejects_failed_tied_autosave() -> None:
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch(headless=True)
+        context = await browser.new_context()
+        page = await context.new_page()
+        html = """
+            <form><label for="name">Name</label><input id="name"></form>
+            <script>
+              document.querySelector('#name').addEventListener('input', event => {
+                fetch('/api/non-user-graphql?op=ApiSetFormValue', {
+                  method: 'POST',
+                  body: JSON.stringify({value: event.target.value})
+                });
+              });
+            </script>
+        """
+
+        async def handle(route) -> None:
+            if "ApiSetFormValue" in route.request.url:
+                await route.fulfill(status=422, body='{"error":"rejected"}')
+            else:
+                await route.fulfill(status=200, content_type="text/html", body=html)
+
+        try:
+            await page.route("https://jobs.ashbyhq.com/**", handle)
+            await page.goto("https://jobs.ashbyhq.com/acme/application")
+            session = NativePlaywrightSession(context=context, page=page)
+            field = ObservedField(
+                stable_key="name",
+                locator_key="#name",
+                label="Name",
+                kind="text",
+                required=True,
+            )
+
+            with pytest.raises(BrowserSafetyError) as raised:
+                await session.write_field(field, "Alex Candidate")
+
+            assert raised.value.code == "ASHBY_FIELD_UPDATE_REJECTED"
         finally:
             await context.close()
             await browser.close()
@@ -601,6 +656,69 @@ async def test_inventory_prefers_visible_lever_submit_over_hidden_captcha_submit
 
             assert snapshot["submit_locator"] == "#btn-submit"
         finally:
+            await browser.close()
+
+
+def _lever_pointer_activated_captcha_html() -> str:
+    return """
+        <form>
+          <button id="btn-submit" type="button" data-qa="btn-submit">
+            Submit application
+          </button>
+          <div id="h-captcha" class="h-captcha" data-sitekey="fixture-site-key">
+            <iframe id="challenge"
+              title="Widget containing checkbox for hCaptcha security challenge"
+              srcdoc="<p>fixture challenge</p>"
+              style="position:fixed;inset:0;width:100%;height:100%;z-index:2147483647;
+                visibility:hidden"></iframe>
+          </div>
+        </form>
+        <script>
+          window.submitClickCount = 0;
+          const submit = document.querySelector('#btn-submit');
+          submit.addEventListener('mouseenter', () => {
+            document.querySelector('#challenge').style.visibility = 'visible';
+            submit.remove();
+          });
+          submit.addEventListener('click', () => { window.submitClickCount += 1; });
+        </script>
+    """
+
+
+@pytest.mark.asyncio
+async def test_lever_preflight_parks_pointer_activated_hcaptcha_without_click() -> None:
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch(headless=True)
+        context = await browser.new_context()
+        page = await context.new_page()
+
+        async def handle(route) -> None:
+            await route.fulfill(
+                status=200,
+                content_type="text/html",
+                body=_lever_pointer_activated_captcha_html(),
+            )
+
+        try:
+            await page.route("https://jobs.lever.co/**", handle)
+            await page.goto("https://jobs.lever.co/acme/role/apply")
+            session = NativePlaywrightSession(context=context, page=page)
+            initial = await session.snapshot()
+            assert initial.captcha_state is not None
+            assert initial.captcha_state.value == "passive_present"
+
+            with pytest.raises(BrowserSafetyError) as raised:
+                await session.prepare_submission()
+
+            assert raised.value.code == "CAPTCHA_INTERACTIVE_REQUIRED"
+            assert await page.evaluate("window.submitClickCount") == 0
+            blocked = await session.snapshot()
+            assert blocked.captcha_state is not None
+            assert blocked.captcha_state.value == "interactive_required"
+            assert blocked.captcha_provider == "hcaptcha"
+            assert blocked.captcha_visible is True
+        finally:
+            await context.close()
             await browser.close()
 
 

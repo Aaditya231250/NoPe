@@ -13,7 +13,7 @@ from nope.ats.models import (
     ObservedField,
     SubmissionClickObservation,
 )
-from nope.browser.errors import SubmissionTransportError
+from nope.browser.errors import BrowserSafetyError, SubmissionTransportError
 from nope.browser.interfaces import BrowserSession, NavigationGuard
 from nope.contracts.base import JsonPayload
 from nope.contracts.enums import ATSKind, RuntimeMode
@@ -47,16 +47,19 @@ class FakeSession(BrowserSession):
         write_results: tuple[FieldWriteResult, ...] = (),
         click_observation: SubmissionClickObservation | None = None,
         click_error: SubmissionTransportError | None = None,
+        prepare_error: BrowserSafetyError | None = None,
     ) -> None:
         self._snapshots = snapshots
         self._snapshot_index = 0
         self._write_results = list(write_results)
         self._click_observation = click_observation
         self._click_error = click_error
+        self._prepare_error = prepare_error
         self.navigations: list[str] = []
         self.writes: list[tuple[str, object, str | None]] = []
         self.prepare_submission_count = 0
         self.click_count = 0
+        self.diagnostic_paths: list[tuple[str, str, str | None]] = []
         self.closed = False
 
     async def navigate(
@@ -92,6 +95,8 @@ class FakeSession(BrowserSession):
 
     async def prepare_submission(self) -> None:
         self.prepare_submission_count += 1
+        if self._prepare_error is not None:
+            raise self._prepare_error
 
     async def click_submit(self) -> SubmissionClickObservation:
         self.click_count += 1
@@ -100,6 +105,21 @@ class FakeSession(BrowserSession):
         if self._click_observation is None:
             raise AssertionError("test did not configure a click observation")
         return self._click_observation
+
+    async def email_verification_ready(self) -> bool:
+        return False
+
+    async def enter_email_verification_code(self, code: str) -> bool:
+        del code
+        return False
+
+    async def capture_diagnostic(
+        self,
+        screenshot_path: str,
+        dom_path: str,
+        metadata_path: str | None = None,
+    ) -> None:
+        self.diagnostic_paths.append((screenshot_path, dom_path, metadata_path))
 
     async def close(self) -> None:
         self.closed = True

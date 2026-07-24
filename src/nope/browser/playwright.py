@@ -7,7 +7,7 @@ import time
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from playwright.async_api import (
     Browser,
@@ -267,6 +267,7 @@ _FORM_SNAPSHOT_SCRIPT = r"""
     .map(frame => frame.src).filter(Boolean);
   const captchaElements = Array.from(document.querySelectorAll(
     'iframe[src*="recaptcha"], iframe[src*="hcaptcha"], iframe[src*="turnstile"], ' +
+    'iframe[src*="newassets.hcaptcha.com"], iframe[title*="hCaptcha" i], ' +
     '.g-recaptcha, .h-captcha, .cf-turnstile, [data-sitekey], #cf-chl-widget'
   ));
   const captchaUrls = captchaElements.map(element => element.src || '').filter(Boolean);
@@ -292,9 +293,11 @@ _FORM_SNAPSHOT_SCRIPT = r"""
   ).test(pageText);
   const visibleInteractiveFrame = visibleCaptcha.some(element => {
     const src = String(element.src || '').toLowerCase();
+    const title = String(element.title || '').toLowerCase();
     const rect = element.getBoundingClientRect();
     if (src.includes('size=invisible')) return false;
     return src.includes('/bframe') || src.includes('hcaptcha.com/captcha') ||
+      title.includes('hcaptcha security challenge') ||
       (src.includes('recaptcha') && src.includes('/anchor') &&
         rect.width > 150 && rect.height > 40);
   });
@@ -352,10 +355,14 @@ class NativePlaywrightSession(BrowserSession):
         self._navigation_error: BrowserSafetyError | None = None
         self._pending_ashby_field_mutations: set[int] = set()
         self._last_ashby_field_mutation_activity = time.monotonic()
+        self._ashby_field_mutations_started = 0
+        self._ashby_field_mutations_succeeded = 0
+        self._ashby_field_mutations_failed = 0
 
         def observe_request(request: Request) -> None:
             if self._is_ashby_field_mutation_request(request):
                 self._pending_ashby_field_mutations.add(id(request))
+                self._ashby_field_mutations_started += 1
                 self._last_ashby_field_mutation_activity = time.monotonic()
 
         def observe_request_settled(request: Request) -> None:
@@ -364,13 +371,27 @@ class NativePlaywrightSession(BrowserSession):
                 self._pending_ashby_field_mutations.remove(request_id)
                 self._last_ashby_field_mutation_activity = time.monotonic()
 
+        def observe_response(response: Response) -> None:
+            if not self._is_ashby_field_mutation_request(response.request):
+                return
+            if 200 <= response.status < 300:
+                self._ashby_field_mutations_succeeded += 1
+            else:
+                self._ashby_field_mutations_failed += 1
+
+        def observe_request_failed(request: Request) -> None:
+            if self._is_ashby_field_mutation_request(request):
+                self._ashby_field_mutations_failed += 1
+            observe_request_settled(request)
+
         # Ashby persists each form control asynchronously. Its submit handler
         # deliberately does nothing while any of those mutations are pending,
         # so the final click must be separated from field writes by positive
         # request quiescence rather than an arbitrary post-fill sleep.
         self._page.on("request", observe_request)
+        self._page.on("response", observe_response)
         self._page.on("requestfinished", observe_request_settled)
-        self._page.on("requestfailed", observe_request_settled)
+        self._page.on("requestfailed", observe_request_failed)
 
     async def navigate(
         self,
@@ -436,6 +457,16 @@ class NativePlaywrightSession(BrowserSession):
         upload_path: str | None = None,
     ) -> FieldWriteResult:
         locator = self._page.locator(field.locator_key).first
+        ashby_field_write = self._is_ashby_page() and field.kind != "file"
+        mutation_baseline = (
+            (
+                self._ashby_field_mutations_started,
+                self._ashby_field_mutations_succeeded,
+                self._ashby_field_mutations_failed,
+            )
+            if ashby_field_write
+            else None
+        )
         try:
             if field.kind == "file":
                 if upload_path is None:
@@ -565,7 +596,21 @@ class NativePlaywrightSession(BrowserSession):
                 else:
                     await locator.uncheck()
             else:
+                if ashby_field_write:
+                    await locator.focus()
                 await locator.fill(self._string_value(value))
+            if ashby_field_write and field.kind in {
+                "text",
+                "email",
+                "tel",
+                "textarea",
+                "combobox",
+            }:
+                await locator.blur()
+            if mutation_baseline is not None:
+                await self._wait_for_ashby_field_write_settlement(mutation_baseline)
+                locator = self._page.locator(field.locator_key).first
+                await locator.wait_for(state="attached", timeout=5_000)
             invalid = None if field.kind == "file" else await locator.get_attribute("aria-invalid")
             if invalid == "true":
                 return FieldWriteResult(
@@ -577,10 +622,50 @@ class NativePlaywrightSession(BrowserSession):
             return FieldWriteResult(accepted=False, validation_message=str(error)[:1000])
         return FieldWriteResult(accepted=True)
 
+    def _is_ashby_page(self) -> bool:
+        return (urlsplit(self._page.url).hostname or "").casefold() == "jobs.ashbyhq.com"
+
+    async def _wait_for_ashby_field_write_settlement(
+        self,
+        baseline: tuple[int, int, int],
+        *,
+        mutation_start_timeout_ms: int = 5_000,
+        quiet_period_ms: int = 250,
+    ) -> None:
+        """Require one newly tied, successful Ashby field persistence boundary."""
+
+        started_before, succeeded_before, failed_before = baseline
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + mutation_start_timeout_ms / 1_000
+        while self._ashby_field_mutations_started <= started_before:
+            if loop.time() >= deadline:
+                raise BrowserSafetyError(
+                    "ASHBY_FIELD_UPDATE_TIMEOUT",
+                    "Ashby field write produced no tied autosave request",
+                )
+            await self._page.wait_for_timeout(50)
+
+        remaining_ms = max(1, int((deadline - loop.time()) * 1_000))
+        await self._wait_for_ashby_field_mutation_quiescence(
+            timeout_ms=remaining_ms,
+            quiet_period_ms=quiet_period_ms,
+        )
+        if self._ashby_field_mutations_failed > failed_before:
+            raise BrowserSafetyError(
+                "ASHBY_FIELD_UPDATE_REJECTED",
+                "Ashby rejected or failed a tied field autosave request",
+            )
+        if self._ashby_field_mutations_succeeded <= succeeded_before:
+            raise BrowserSafetyError(
+                "ASHBY_FIELD_UPDATE_TIMEOUT",
+                "Ashby field write lacked a successful tied autosave response",
+            )
+
     async def prepare_submission(self) -> None:
         """Settle ATS persistence before the durable submission boundary."""
 
         await self._wait_for_ashby_field_mutation_quiescence()
+        await self._prepare_lever_submission()
 
     async def click_submit(self) -> SubmissionClickObservation:
         await self._wait_for_ashby_field_mutation_quiescence()
@@ -624,6 +709,20 @@ class NativePlaywrightSession(BrowserSession):
         self._page.on("console", observe_console)
         self._page.on("pageerror", observe_page_error)
         try:
+            await self._page.evaluate(
+                "() => { window.__nopeTrustedSubmitClickObserved = false; }"
+            )
+            await submit.evaluate(
+                """
+                element => {
+                  const view = element.ownerDocument.defaultView;
+                  view.__nopeTrustedSubmitClickObserved = false;
+                  element.addEventListener('click', event => {
+                    if (event.isTrusted) view.__nopeTrustedSubmitClickObserved = true;
+                  }, {capture: true, once: true});
+                }
+                """
+            )
             await submit.click()
             page_text = ""
             # Ashby's legitimate invisible-reCAPTCHA execution window is up to
@@ -699,7 +798,29 @@ class NativePlaywrightSession(BrowserSession):
             self._last_submission_observation = observation
             return observation
         except PlaywrightError as error:
-            raise SubmissionTransportError(str(error), click_started=True) from error
+            try:
+                click_started = bool(
+                    await self._page.evaluate(
+                        "() => Boolean(window.__nopeTrustedSubmitClickObserved)"
+                    )
+                )
+            except PlaywrightError:
+                click_started = False
+            if not click_started:
+                try:
+                    refreshed = await self.snapshot()
+                except PlaywrightError:
+                    refreshed = None
+                if (
+                    refreshed is not None
+                    and refreshed.captcha_state is not None
+                    and refreshed.captcha_state.blocking
+                ):
+                    raise SubmissionTransportError(
+                        "CAPTCHA_INTERACTIVE_REQUIRED: interactive CAPTCHA blocked click dispatch",
+                        click_started=False,
+                    ) from error
+            raise SubmissionTransportError(str(error), click_started=click_started) from error
         finally:
             self._page.remove_listener("response", observe_response)
             self._page.remove_listener("requestfailed", observe_request_failed)
@@ -727,6 +848,50 @@ class NativePlaywrightSession(BrowserSession):
                     "Ashby form autosaves did not settle before submit",
                 )
             await self._page.wait_for_timeout(100)
+
+    async def _prepare_lever_submission(self) -> None:
+        """Expose pointer-activated Lever blockers without dispatching a click."""
+
+        hostname = (urlsplit(self._page.url).hostname or "").casefold()
+        if hostname != "jobs.lever.co" and not hostname.endswith(".jobs.lever.co"):
+            return
+        snapshot = await self.snapshot()
+        self._raise_for_blocking_captcha(snapshot, stage="before pointer preflight")
+        if snapshot.submit_locator is None:
+            raise BrowserSafetyError(
+                "SUBMIT_CONTROL_ABSENT",
+                "Lever submit control is absent before pointer preflight",
+            )
+        submit = self._page.locator(snapshot.submit_locator).first
+        try:
+            await submit.hover(timeout=5_000)
+            await self._page.wait_for_timeout(250)
+            pointed = await self.snapshot()
+            self._raise_for_blocking_captcha(pointed, stage="after pointer preflight")
+            await submit.click(trial=True, timeout=5_000)
+        except BrowserSafetyError:
+            raise
+        except PlaywrightError as error:
+            refreshed = await self.snapshot()
+            if refreshed.captcha_state is not None and refreshed.captcha_state.blocking:
+                raise BrowserSafetyError(
+                    "CAPTCHA_INTERACTIVE_REQUIRED",
+                    "interactive CAPTCHA appeared during Lever submit actionability preflight",
+                ) from error
+            raise BrowserSafetyError(
+                "SUBMIT_CONTROL_NOT_ACTIONABLE",
+                "Lever submit control failed non-clicking actionability preflight",
+            ) from error
+        final = await self.snapshot()
+        self._raise_for_blocking_captcha(final, stage="after actionability preflight")
+
+    @staticmethod
+    def _raise_for_blocking_captcha(snapshot: FormSnapshot, *, stage: str) -> None:
+        if snapshot.captcha_state is not None and snapshot.captcha_state.blocking:
+            raise BrowserSafetyError(
+                "CAPTCHA_INTERACTIVE_REQUIRED",
+                f"{snapshot.captcha_provider or 'unknown'} CAPTCHA became interactive {stage}",
+            )
 
     async def email_verification_ready(self) -> bool:
         segmented = self._page.locator('fieldset#email-verification input[id^="security-input-"]')
@@ -1142,10 +1307,16 @@ class NativePlaywrightSession(BrowserSession):
 
         # Ashby sends asynchronous GraphQL mutations for every ordinary field
         # and file write. Those responses can arrive after the submit click but
-        # do not mean that an application was created. Only Ashby's dedicated
-        # application-form endpoint is tied to the final submission.
+        # do not mean that an application was created. Admit only its legacy
+        # dedicated application endpoint or the exact current final-action
+        # mutation observed in a tied live trace.
         if hostname == "jobs.ashbyhq.com":
-            return path == "/api/non-user-application-form"
+            if path == "/api/non-user-application-form":
+                return True
+            operations = {value.casefold() for value in parse_qs(parsed.query).get("op", ())}
+            return path == "/api/non-user-graphql" and operations == {
+                "apisubmitsingleapplicationformaction"
+            }
 
         if hostname == "jobs.lever.co" or hostname.endswith(".jobs.lever.co"):
             return path.endswith("/apply")

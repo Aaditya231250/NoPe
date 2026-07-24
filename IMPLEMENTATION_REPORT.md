@@ -13,7 +13,7 @@ The current verification gate is:
 ruff format --check .                                            passed
 ruff check .                                                     passed
 mypy src                                                         passed (171 files)
-pytest -m offline                                                passed (601 tests)
+pytest -m offline                                                passed (605 tests)
 python -m nope doctor --assert-no-paid-ai --assert-submit-disabled  passed
 ```
 
@@ -46,16 +46,20 @@ python -m nope doctor --assert-no-paid-ai --assert-submit-disabled  passed
   receipts across multiple independent companies.
 - Ashby inventory and fill are reliable. Its field-autosave race is fixed, but a fresh final-click
   canary reached a deterministic anti-abuse denial; Ashby live submission remains disabled.
-- Lever inventory/fill are proven, but a dynamic hCaptcha can appear after initial inventory;
-  Lever live submission remains disabled until that transition can be handled without bypass.
+- Lever inventory/fill are proven. Its dynamic hCaptcha transition is now detected at the
+  pointer/actionability boundary before any trusted click, persisted as terminal
+  `SKIPPED_CAPTCHA`, and covered by native-browser plus end-to-end shadow regressions. Lever live
+  submission remains disabled until a fresh attended canary reaches tied confirmation without a
+  challenge.
 
-Campaign counts are operational evidence, not a benchmark: 138 campaign-family jobs have been
+Campaign counts are operational evidence, not a benchmark: 139 campaign-family jobs have been
 processed and ten unique non-fixture confirmations are durably tied in the local ledgers. Filled
 forms and clicks are never counted as submissions.
 
 ## Remaining work
 
-1. Finish Lever's dynamic CAPTCHA-safe live boundary without solving or evading a challenge.
+1. Run a fresh submit-disabled Lever shadow canary, then an attended single-role canary only if the
+   shadow form reaches a clean preflight; do not promote Lever without tied confirmation.
 2. Continue supported Greenhouse discovery only while fresh, non-terminal company inventory exists.
 3. Keep Ashby live-disabled unless a non-evasive supported flow produces new tied confirmations.
 4. Improve public packaging and documentation without publishing candidate data or run evidence.

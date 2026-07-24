@@ -253,10 +253,22 @@ class BrowserManager:
         """Recheck dynamic blockers before crossing the durable click boundary."""
 
         run = self._run(browser_run_id, application_id)
-        await run.session.prepare_submission()
+        try:
+            await run.session.prepare_submission()
+        except BrowserSafetyError as error:
+            if error.code == "CAPTCHA_INTERACTIVE_REQUIRED":
+                blocked_snapshot = await run.session.snapshot()
+                blocked_map = run.adapter.inspect(application_id, blocked_snapshot)
+                await self._record_open_blockers(run, blocked_map)
+            raise
         snapshot = await run.session.snapshot()
         form_map = run.adapter.inspect(application_id, snapshot)
         await self._record_open_blockers(run, form_map)
+        if form_map.captcha_state.blocking:
+            raise BrowserSafetyError(
+                "CAPTCHA_INTERACTIVE_REQUIRED",
+                f"{form_map.captcha_state.value} CAPTCHA blocks submission preflight",
+            )
         self._require_supported_and_safe(run, form_map)
         if snapshot.submit_locator is None:
             raise BrowserSafetyError(

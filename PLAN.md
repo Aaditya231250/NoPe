@@ -22,6 +22,35 @@ and the durable side-effect boundary; late challenges transition from `FORM_FILL
 updated full gate passes Ruff, mypy over 171 files, 588 offline tests, and doctor safe-default
 assertions.
 
+### Lever pointer-transition CAPTCHA boundary — 2026-07-24
+
+The Example Target Company trace shows a narrower race than ordinary post-fill re-inventory: Lever's hCaptcha
+enclave remained hidden during inventory and filling, then a full-viewport challenge became visible
+while Playwright was resolving pointer actionability for Submit. The DOM retained the visible Lever
+submit control, no trusted click event reached it, and no Lever application request was observed.
+The old transport nevertheless treated entering `locator.click()` as proof that the click had
+started, converting a provably pre-click CAPTCHA block into terminal submission uncertainty.
+
+The Lever submission interface therefore has two deterministic pre-side-effect checks. First,
+after filling, the session points at the resolved visible submit control and re-inventories the DOM;
+this exposes challenges activated by pointer presence without clicking. Second, Playwright performs
+a trial actionability check and re-inventories again. Any visible hCaptcha enclave or challenge at
+either stage raises `CAPTCHA_INTERACTIVE_REQUIRED` before `SUBMITTING`. The final transport also
+records whether a trusted click event actually reached the submit control; a Playwright error before
+that event is `FAILED_BEFORE_SIDE_EFFECT`, not uncertainty. A dispatched click without tied outcome
+remains terminal uncertainty and is never retried.
+
+This boundary detects and parks the challenge. It never clicks, solves, skips, manipulates, or
+bypasses hCaptcha, and it does not promote Lever to bulk live execution without fresh attended
+evidence.
+
+Submit-disabled shadow completion now executes the same non-clicking preflight after a successful
+fill instead of reporting `shadow_filled` immediately. The runtime regression proves that a late
+Lever challenge retains its successful field counts, captures PNG/HTML/JSON diagnostic paths,
+transitions to terminal `SKIPPED_CAPTCHA`, and creates neither a trusted click nor a submission
+attempt. The complete offline gate passes with 605 tests; the next networked step is a fresh
+single-role submit-disabled shadow canary under explicit paid/public-network authorization.
+
 V17 stopped after five processed jobs on an Example Target Company Ashby click with no tied response.
 The job scored 0.34 and should never have reached submit: V15–V17 had inherited the diagnostic
 config whose explicit `minimum_fit_score` is 0.0, rather than the approved production config at
@@ -1833,8 +1862,40 @@ NoPe will not disguise automation, alter browser fingerprints, bypass invisible 
 retry rejected/uncertain companies. Ashby live remains operationally disabled unless a future
 non-evasive supported path can first produce three fresh tied confirmations with zero uncertainty.
 
+### Ashby deterministic field-settlement interface — 2026-07-24
+
+Ashby field writes use protocol-driven settlement rather than randomized timing or simulated human
+behavior. For each non-file control, the browser performs the normal semantic interaction, blurs
+text-entry controls so client validation can run, and then requires a newly observed
+`ApiSetFormValue*` request to complete before advancing to the next control. A missing tied field
+mutation is a deterministic `ASHBY_FIELD_UPDATE_TIMEOUT`; it is never treated as a successful
+write. File controls retain their existing tied upload-mutation requirement. The final submission
+boundary still requires the global in-flight mutation set to remain empty for the established
+quiet period.
+
+This interface improves form correctness and creates a stable per-field persistence boundary. It
+does not vary keystroke cadence, synthesize mouse paths, modify browser fingerprints, rotate
+identity or network state, inspect CAPTCHA tokens, or otherwise attempt to influence anti-abuse
+scoring.
+
+The fresh Whitecircle control then passed submit-disabled shadow at 7/7 persisted controls and
+repeated the same 7/7 result in a single attended live canary. Field starts were serialized across
+roughly seven seconds, the submit click ran, invisible reCAPTCHA and the page's risk-service request
+were observed, and Ashby's exact `ApiSubmitSingleApplicationFormAction` mutation returned HTTP 200.
+The terminal page nevertheless explicitly said the application was flagged as possible spam.
+There was no uncertainty and no confirmation receipt; Whitecircle and its entire board are
+terminal/no-retry. This falsifies unresolved field autosaves and near-simultaneous control writes as
+sufficient explanations for the denial. It does not identify which opaque server-side risk signal
+caused the decision, and it does not change Ashby's live-disabled status.
+
+Ashby's current client uses the exact final-action GraphQL mutation above in addition to the legacy
+`/api/non-user-application-form` endpoint. Response selection now admits that one operation by
+parsed query identity while continuing to exclude `ApiSetFormValue*`, reCAPTCHA, tracking, and risk
+service traffic.
+
 The V14–V23 arithmetic remains 135 processed and six tied campaign confirmations. Adding the three
-dedicated Example Target Company, Example Target Company, and Deductive canaries brings the campaign-family processed count to 138.
+dedicated Example Target Company, Example Target Company, and Deductive canaries plus the Whitecircle control brings the
+campaign-family processed count to 139.
 Across all non-fixture ledgers there are still ten unique confirmed URLs; the only eleventh receipt
 found by the ledger audit is the localhost fixture and is excluded.
 

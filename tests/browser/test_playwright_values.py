@@ -38,10 +38,17 @@ def test_submission_response_filter_rejects_captcha_and_tracking_posts() -> None
     accepted = NativePlaywrightSession._is_submission_response_url
 
     assert accepted("https://jobs.ashbyhq.com/api/non-user-application-form")
+    assert accepted(
+        "https://jobs.ashbyhq.com/api/non-user-graphql?op=ApiSubmitSingleApplicationFormAction"
+    )
     assert accepted("https://job-boards.greenhouse.io/acme/jobs/1")
     assert accepted("https://jobs.lever.co/acme/123/apply")
     assert not accepted("https://jobs.ashbyhq.com/api/non-user-graphql?op=ApiSetFormValue")
     assert not accepted("https://jobs.ashbyhq.com/api/non-user-graphql?op=ApiSetFormValueToFile")
+    assert not accepted(
+        "https://jobs.ashbyhq.com/api/non-user-graphql"
+        "?op=ApiSubmitSingleApplicationFormAction&op=ApiSetFormValue"
+    )
     assert not accepted("https://www.recaptcha.net/recaptcha/api2/reload")
     assert not accepted("https://www.google-analytics.com/g/collect")
 

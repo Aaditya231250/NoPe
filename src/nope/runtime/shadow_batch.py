@@ -38,7 +38,12 @@ from nope.contracts.enums import (
     ReleaseState,
     RuntimeMode,
 )
-from nope.contracts.forms import ApplicationQuestion, FieldMapping, FormMap
+from nope.contracts.forms import (
+    ApplicationQuestion,
+    FieldMapping,
+    FormFillAttempt,
+    FormMap,
+)
 from nope.contracts.gateway import (
     FillFormRequest,
     InspectFormRequest,
@@ -939,6 +944,7 @@ async def _complete_one(
         signature: str | None = None
         verification_parked = False
         diagnostic_paths: tuple[str, ...] = ()
+        attempts: tuple[FormFillAttempt, ...] = ()
         try:
             if inventory.browser_run_id is None:
                 opened = await browser.open_form(
@@ -984,6 +990,13 @@ async def _complete_one(
                     (ApplicationState.FORM_FILLED,),
                 )
                 if post_fill is None:
+                    # Shadow stops before every submit but still exercises the
+                    # non-clicking pointer/actionability boundary. A form is
+                    # ready only if no dynamic CAPTCHA appears there.
+                    await browser.validate_submission_preflight(
+                        browser_run_id,
+                        inventory.seeded.application_id,
+                    )
                     status = "shadow_filled"
                     error_code = None
                 else:
@@ -1048,6 +1061,18 @@ async def _complete_one(
             target = _failure_state(code, current)
             if target is not None:
                 _advance(engine, run_id, inventory.seeded.application_id, (target,))
+            if code == "CAPTCHA_INTERACTIVE_REQUIRED":
+                diagnostic_paths = tuple(
+                    str(output_path / f"diagnostic-{inventory.seeded.seed.seed_id}.{suffix}")
+                    for suffix in ("png", "html", "json")
+                )
+                await browser.capture_diagnostic(
+                    browser_run_id,
+                    inventory.seeded.application_id,
+                    screenshot_path=diagnostic_paths[0],
+                    dom_path=diagnostic_paths[1],
+                    metadata_path=diagnostic_paths[2],
+                )
             with UnitOfWork(engine) as ledger:
                 ledger.finish_browser_run(
                     browser_run_id,
@@ -1057,8 +1082,15 @@ async def _complete_one(
                     result="shadow_blocked",
                     error_code=code,
                     error_detail=detail[:4_000],
+                    artifact_paths=diagnostic_paths,
                 )
-            return _job_result(item, status="shadow_blocked", error_code=code)
+            return _job_result(
+                item,
+                status="shadow_blocked",
+                error_code=code,
+                fill_attempt_count=len(attempts),
+                filled_count=sum(attempt.result == "filled" for attempt in attempts),
+            )
         finally:
             if not verification_parked:
                 await browser.close_run(browser_run_id)
