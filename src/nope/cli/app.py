@@ -9,6 +9,7 @@ from typing import Annotated
 import sqlalchemy as sa
 import typer
 
+from nope.branding import PRODUCT_TITLE
 from nope.cli.campaign import campaign_app
 from nope.cli.candidate import candidate_app
 from nope.cli.discovery import discovery_app
@@ -25,7 +26,10 @@ from nope.persistence.engine import DEFAULT_DATABASE_URL, create_sqlite_engine, 
 from nope.reporting.export import generate_reports
 from nope.runtime.vertical_slice import run_offline_vertical_slice
 
-app = typer.Typer(no_args_is_help=True, help="NoPe local campaign engine.")
+app = typer.Typer(
+    no_args_is_help=True,
+    help=f"{PRODUCT_TITLE}: high-throughput job application campaign engine.",
+)
 DEFAULT_REPORT_OUTPUT = Path("artifacts/report")
 DEFAULT_OFFLINE_OUTPUT = Path("artifacts/offline-run")
 app.add_typer(candidate_app, name="candidate")
@@ -42,7 +46,7 @@ app.add_typer(shadow_app, name="shadow")
 
 @app.callback()
 def main() -> None:
-    """NoPe local campaign engine."""
+    """Run the Networked Opportunity Pipeline Engine."""
 
 
 class _SystemClock:

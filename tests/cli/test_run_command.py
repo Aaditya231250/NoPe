@@ -11,6 +11,14 @@ from nope.cli.app import app
 pytestmark = pytest.mark.offline
 
 
+def test_root_help_uses_canonical_product_identity() -> None:
+    result = CliRunner().invoke(app, ["--help"])
+
+    assert result.exit_code == 0
+    assert "NoPe" in result.stdout
+    assert "Networked Opportunity Pipeline Engine" in result.stdout
+
+
 def test_run_command_executes_complete_offline_fixture(tmp_path: Path) -> None:
     output = tmp_path / "offline-proof"
     result = CliRunner().invoke(

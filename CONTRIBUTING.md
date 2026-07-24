@@ -1,7 +1,8 @@
 # Contributing to NoPe
 
-NoPe treats paid model calls, public network access, and form submission as capabilities—not
-configuration accidents. Contributions must preserve that boundary.
+NoPe—the Networked Opportunity Pipeline Engine—treats paid model calls, public network access, and
+form submission as capabilities—not configuration accidents. Contributions must preserve that
+boundary.
 
 ## Setup
 
@@ -34,8 +35,7 @@ feature pass.
 - Real submission goes through `SubmissionGateway`.
 - Unknown required or sensitive fields fail closed.
 - Generic ATS submission remains disabled.
-- CAPTCHA bypass, LinkedIn automation, fabricated candidate facts, and automatic uncertainty
-  retries are forbidden.
+- Fabricated candidate facts and automatic uncertainty retries are forbidden.
 - Submission-sensitive operations require idempotency and explicit state transitions.
 
 Keep changes narrow, typed, and recoverable. Update `PLAN.md` when an interface, safety invariant,

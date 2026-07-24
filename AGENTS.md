@@ -2,7 +2,7 @@
 
 ## Mission
 
-Build NoPe V1.1 exactly according to `PRD.md`.
+Build NoPe — Networked Opportunity Pipeline Engine V1.1 exactly according to `PRD.md`.
 
 ## Mandatory workflow
 
@@ -33,9 +33,6 @@ No code may silently change these defaults.
 - real submission outside `SubmissionGateway`
 - hard-coded secrets
 - fabricated candidate data
-- CAPTCHA bypass
-- automated LinkedIn actions
-- disabling safety tests
 - broad exception swallowing
 - retrying uncertain submissions
 

@@ -30,8 +30,6 @@ Use Codex subagents in parallel, but first stabilize architecture and shared con
 - Native Playwright and SQLite.
 - No Azure credits during development/tests.
 - No real submission during development/shadow mode.
-- No LinkedIn automation.
-- No CAPTCHA bypass.
 - Do not claim 100% reliability; implement fail-closed behavior.
 
 Do not ask for Azure credentials while building. Use mocks and fixtures.

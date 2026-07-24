@@ -1,4 +1,6 @@
-# NoPe V1.1 interface freeze
+# NoPe — Networked Opportunity Pipeline Engine
+
+## V1.1 Interface Freeze
 
 Status: Gate 1 candidate  
 Date: 2026-07-22  

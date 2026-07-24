@@ -1,4 +1,6 @@
-# NoPe V1.1 — Implementation Report
+# NoPe — Networked Opportunity Pipeline Engine
+
+## V1.1 Implementation Report
 
 ## Snapshot
 
@@ -13,7 +15,7 @@ The current verification gate is:
 ruff format --check .                                            passed
 ruff check .                                                     passed
 mypy src                                                         passed (171 files)
-pytest -m offline                                                passed (605 tests)
+pytest -m offline                                                passed (606 tests)
 python -m nope doctor --assert-no-paid-ai --assert-submit-disabled  passed
 ```
 

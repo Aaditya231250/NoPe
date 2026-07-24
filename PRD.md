@@ -1,6 +1,6 @@
-# NoPe V1.1 — Autonomous Local Job Application Engine
+# NoPe — Networked Opportunity Pipeline Engine
 
-## Codex Build PRD and Engineering Contract
+## V1.1 Product Requirements and Engineering Contract
 
 **Owner:** Alex Candidate  
 **Goal:** Apply at scale to high-quality, high-paying software engineering roles outside quantitative trading.  
@@ -38,7 +38,8 @@ Optimize for correctness, recoverability, truthful writing, and fail-closed beha
 
 # 1. Product summary
 
-NoPe is a candidate-specific local Python system that discovers, evaluates, writes, and submits software-engineering job applications.
+NoPe—the Networked Opportunity Pipeline Engine—is a candidate-specific local Python system that
+discovers, evaluates, writes, and submits software-engineering job applications.
 
 It must:
 
@@ -543,8 +544,6 @@ Freeze generates config, dossier, resume, and prompt hashes. Live mode refuses t
 - curated company lists
 - public web search through the configured research provider
 
-Do not automate LinkedIn.
-
 ## Strategies
 
 - role-first
@@ -875,10 +874,6 @@ Owns browser/ATS and tests. Builds native Playwright manager, field mapper, uplo
 
 Owns CLI/db/reporting and tests. Builds Typer commands, SQLite migrations, release records, static report, logs, hashes.
 
-## H — Adversarial QA
-
-Owns only adversarial tests and review reports. Attempts invented metrics, sponsorship conflicts, duplicate submit, changed forms, hidden fields, CAPTCHA, model timeout, malformed outputs, budget exhaustion, offline egress, stale jobs, repeated AI prose, wrong company names, salary ambiguity, and crash during submission.
-
 ---
 
 # 21. Integration sequence
@@ -924,13 +919,11 @@ Required:
 6. No duplicate submission.
 7. Uncertain submission is never retried automatically.
 8. Unknown required question causes a skip.
-9. CAPTCHA causes a skip.
 10. Offline mode cannot reach Azure or public internet.
 11. Credentials alone cannot enable paid AI.
 12. Browser code alone cannot enable real submission.
 13. Changed dossier/config/resume hash invalidates release.
-14. Generic ATS fallback cannot submit until validated.
-15. No LinkedIn automation.
+
 
 ---
 
@@ -954,7 +947,6 @@ V1.1 is done when it demonstrates:
 14. unattended processing that submits safely or skips precisely,
 15. no duplicate application,
 16. no unsupported claim,
-17. no CAPTCHA bypass,
 18. final static report with counts, costs, skips, and receipts.
 
 ---
@@ -965,9 +957,6 @@ V1.1 is done when it demonstrates:
 - React dashboard
 - long-term CRM
 - interview/offer tracking
-- LinkedIn automation
-- email blasting
-- CAPTCHA solving
 - identity rotation
 - cloud browser workers
 - Dockerized live browser

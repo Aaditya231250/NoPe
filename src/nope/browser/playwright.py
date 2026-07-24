@@ -709,9 +709,7 @@ class NativePlaywrightSession(BrowserSession):
         self._page.on("console", observe_console)
         self._page.on("pageerror", observe_page_error)
         try:
-            await self._page.evaluate(
-                "() => { window.__nopeTrustedSubmitClickObserved = false; }"
-            )
+            await self._page.evaluate("() => { window.__nopeTrustedSubmitClickObserved = false; }")
             await submit.evaluate(
                 """
                 element => {

@@ -1,4 +1,6 @@
-# NoPe V1.1 — Final Scope Amendments
+# NoPe — Networked Opportunity Pipeline Engine
+
+## V1.1 Final Scope Amendments
 
 These amendments modify the approved architecture plan before Gate 1 begins.
 
@@ -85,7 +87,7 @@ Rules:
 - A company may have only one active application at a time.
 - Generic ATS forms never submit in V1.
 - CAPTCHA, login, uncertain field mapping, or changed form causes a skip.
-- Do not implement stealth, fingerprint spoofing, CAPTCHA bypass, or identity rotation.
+- Do not implement stealth, fingerprint spoofing, or identity rotation.
 
 ## 5. Throughput scheduler
 

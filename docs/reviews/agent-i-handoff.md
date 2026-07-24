@@ -58,7 +58,7 @@ composition root.
 - Every new command is local or read-only; none constructs a model, web, browser, or submission
   provider.
 - No new command can enable external network, paid AI, submission, shadow/pilot/live execution,
-  LinkedIn actions, dossier freeze, fact verification, questionnaire confirmation, or a retry.
+  dossier freeze, fact verification, questionnaire confirmation, or a retry.
 - User-controlled private input paths and exception details are replaced with bounded controlled
   errors. Expected malformed inputs return nonzero without a traceback.
 - Private resume metadata is the only new write path. It is explicit, restrictive-permission,

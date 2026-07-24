@@ -1,10 +1,10 @@
 {
-  "bundle": "NoPe V1.1 Codex Build Bundle",
+  "bundle": "NoPe — Networked Opportunity Pipeline Engine V1.1 Build Bundle",
   "files": {
-    "AGENTS.md": "874ffb7c732f597d6f80152073a8dc3d227e42ff15be4e269d24fd4e4622c36e",
-    "CODEX_MASTER_PROMPT.md": "6f4cb16adf9059900a8116bdd2014961365468704034cf1a851c5e7ceedb30ca",
-    "PRD.md": "78ad90186dcff3a5c549fa2d1febef06c95d7aa967344a4428b32c17a870c30a",
+    "AGENTS.md": "9c0c54717b86f5871f6cccb9861847cb72737f345f638e4ac54c52a6f8928b73",
+    "CODEX_MASTER_PROMPT.md": "9c99f290085d86029ec88db60c959ea278e97d0945b601f3d93df6fc4577d751",
+    "PRD.md": "0c954bf7781ddd3a4583aaa764dde3ecf777afb5a70242d92115c7c0b1e738a5",
     "VOICE_SPEC.md": "051124a462dea44555a13953d846218cbbc760bf9f12393a0252de978b7743cf",
-    "autonomy.example.yaml": "d2a4ebbd5156d4cf476d35a866d38a0ac4b28225ec5b54e325cb9f5f9b445d83"
+    "autonomy.example.yaml": "86a4c72bb889186a976ab956368395ff6005d68242b53da28e2e880f410ebfb7"
   }
 }

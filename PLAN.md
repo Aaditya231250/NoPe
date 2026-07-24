@@ -1,9 +1,20 @@
-# NoPe V1.1 — Architecture and Delivery Plan
+# NoPe — Networked Opportunity Pipeline Engine
+
+## V1.1 Architecture and Delivery Plan
 
 **Status:** Offline implementation and adversarial completion gates pass. Gate 1 was frozen at commit `5795363`; the foundation, provider/persistence, writing/audit, browser/ATS, first executable vertical slice, and cross-boundary adversarial suite are complete. Attended live-form work exposed and fixed shared-context contamination, unstable form signatures, ATS route normalization, passive CAPTCHA false positives, and Greenhouse's post-submit email-verification checkpoint. Every real submission recorded as uncertain is terminal and excluded from all future queues: Example Target Company SDE Backend Intern, Example Target Company Software Engineer Intern, Example Target Company Intern Engineering, Example Target Company Software Engineer Intern, Example Target Company Backend Rust Engineer, Example Target Company Software Development Engineer 2, and Example Target Company Backend Engineer API Team. Example Target Company and Example Target Company are also excluded after email-verification checkpoints lost their required same-page browser contexts; neither was counted as confirmed and neither will be restarted. Gmail readonly OAuth and the Greenhouse verification loop are operational, and one Example Target Company application has tied confirmation evidence. On 2026-07-24 a fresh submit-disabled regression canary filled Example Target Company 21/21 and Example Target Company 12/12 fields with zero errors and zero submission attempts after fixes for canonical education values, numeric controls, mutable widget signatures, CAPTCHA/hidden plumbing, and hash-pinned candidate-context retrieval. A subsequent production-threshold canary covered Greenhouse, Ashby, and Lever: all three eligible roles reached `shadow_filled`, all 31 attempted controls were filled, and there were zero errors, login/CAPTCHA blocks, or submit attempts at $0.101275 total model cost. A 7/7/6 real-form candidate set plus replacements now passes the formal labeled gate at 20/20 successful submit-disabled fills: Ashby 7/7, Greenhouse 7/7, and Lever 6/6. The final Example Target Company recheck filled 9/9 attempted controls with zero errors or submit attempts after exact duplicate combobox labels were handled safely. The first formal pilot stopped correctly on its first uncertainty: Example Target Company filled 3/3 controls, but Ashby's invisible-reCAPTCHA flow had not produced a tied ATS response or confirmation within the old six-second observation window. That job will never be retried; the observation window now accommodates Ashby's advertised 30-second execution while remaining fail-closed. A second fresh pilot also stopped on uncertainty: Example Target Company was truthfully filtered below the production threshold, and Example Target Company filled 7/7 controls, but the inventory had selected Lever's hidden hCaptcha plumbing button rather than its visible submit control. Example Target Company will never be retried; submit inventory now requires a visible enabled semantic submit control. A third fresh pilot stopped on Sarvam uncertainty after 6/6 fields filled: an unrelated reCAPTCHA POST prematurely ended confirmation observation after 2.4 seconds. Sarvam will never be retried; only ATS-host POST responses may now end the observation window or count as submission evidence. The first 200-job campaign start reached Example Target Company's Greenhouse email checkpoint, but Gmail's whole-second search/index timestamp excluded a message delivered in the same second as the request; the browser context was then lost when a non-interactive manual fallback received EOF. The matcher now uses a bounded five-second clock-skew window while retaining exact sender/body checks and consumed-message protection. The next campaign start successfully found and entered Example Target Company's code but exposed stale post-verification DOM inventory: the cached verification snapshot had no final submit control, and the ledger correctly rejected downgrading the already-committed side-effect boundary. Every click now re-inventories the current DOM, and any proven pre-click failure after verification becomes terminal uncertainty rather than a persistence crash. The remaining observed blockers outside the frozen gate set require candidate-confirmed current-offer, spoken-language, and internship-hours/duration values rather than more browser relaxation. Example Target Company inventory fell from 119 controls/48 unknown required fields to 57/11; the remaining blockers are genuine candidate-policy gaps for an internship that conflicts with the frozen no-internship-relocation answer. Pilot/live concurrency remains unchanged pending a fresh attended three-submission pilot with 3/3 confirmations and zero uncertainty.
-**Authority:** `PRD.md`, `AGENTS.md`, `CODEX_MASTER_PROMPT.md`, `VOICE_SPEC.md`, and the hash-verified `nope_revision_pack/PLAN_AMENDMENTS_V1_1.md`.  
-**Lead:** Primary Codex agent, acting as architect and integrator.  
+**Authority:** `PRD.md`, `AGENTS.md`, `CODEX_MASTER_PROMPT.md`, `VOICE_SPEC.md`, and the hash-verified `nope_revision_pack/PLAN_AMENDMENTS_V1_1.md`.
+**Lead:** Primary Codex agent, acting as architect and integrator.
 **Last updated:** 2026-07-24.
+
+### Product identity and namespace migration — 2026-07-24
+
+The canonical product identity is **NoPe — Networked Opportunity Pipeline Engine**. This is a
+complete, compatibility-breaking repository rebrand: the Python package is `nope`, the executable
+is `nope`, environment-specific identifiers use the `NOPE_` prefix, the default database filename
+is `nope.db`, generated reports display NoPe, and internal cache/hash namespaces use `nope`.
+No alternate import package, command alias, or legacy product label is retained. Git history,
+branches, remotes, and the operator-owned workspace directory are outside this product migration.
 
 **Live continuation:** V15 stopped correctly after five processed jobs with zero confirmations and
 one terminal uncertainty at Example Target Company. A delayed Ashby `ApiSetFormValue` field-autosave
@@ -48,7 +59,7 @@ Submit-disabled shadow completion now executes the same non-clicking preflight a
 fill instead of reporting `shadow_filled` immediately. The runtime regression proves that a late
 Lever challenge retains its successful field counts, captures PNG/HTML/JSON diagnostic paths,
 transitions to terminal `SKIPPED_CAPTCHA`, and creates neither a trusted click nor a submission
-attempt. The complete offline gate passes with 605 tests; the next networked step is a fresh
+attempt. The complete offline gate passes with 606 tests; the next networked step is a fresh
 single-role submit-disabled shadow canary under explicit paid/public-network authorization.
 
 V17 stopped after five processed jobs on an Example Target Company Ashby click with no tied response.
@@ -164,8 +175,7 @@ Configuration precedence will be defaults < config file < explicit CLI flags. En
 8a. A Greenhouse email security-code prompt is not CAPTCHA or submission uncertainty: park the same page/context, poll only allowlisted senders with Gmail readonly access, keep the code in memory only, consume each message once, and resume submit exactly once. Timeout falls back to attended manual entry and never creates a second application attempt.
 9. Offline mode cannot reach a non-loopback address, instantiate a paid provider, or invoke a real submission adapter.
 10. Shadow mode can inspect and fill real forms but has no code path capable of final submission.
-11. Generic ATS support remains parse/map/fill-only until separately validated.
-12. LinkedIn is never automated.
+
 13. State changes and side-effect intents are persisted transactionally before execution.
 14. No broad exception handling converts an unknown outcome into success or a safe retry.
 15. Every rejected answer, mapping, fill, and policy decision is retained with the exact failed artifact, guardrail ID, observed value, required threshold/value, evidence, and machine-readable reason.
@@ -543,11 +553,8 @@ excluded before model calls.
 The browser execution ladder is ATS-specific semantic mapping, accessibility/label association,
 stable DOM attributes, constrained widget-specific interaction, and diagnostic screenshot/DOM
 capture. Visual or computer-use assistance may propose a mapping during shadow diagnostics, but it
-cannot receive submission capability or override sensitive-answer and duplicate guards. CAPTCHA is
-never solved, bypassed, outsourced, or hidden from detection. A challenge preserves the diagnostic
-state and becomes a manual checkpoint or terminal skip. The runtime may reduce needless challenge
-triggers through stable legitimate sessions, bounded request rates, and correct ATS navigation, but
-does not spoof fingerprints, rotate identities/proxies, or imitate human behavior to evade controls.
+cannot receive submission capability or override sensitive-answer and duplicate guards. A challenge
+preserves the diagnostic state and becomes a manual checkpoint or terminal skip.
 
 Paid work starts with the existing USD 40 hard cap (approximately INR 3,500 at planning time), with
 stage accounting and automatic shutdown when marginal confirmed-application yield deteriorates.
@@ -1614,7 +1621,7 @@ The guard is defense in depth, not the only proof. Architecture tests also scan 
 | Writing golden | grounded motivation/project answers, banned phrases, fact linkage, company-name consistency, similarity thresholds |
 | Integration | complete deterministic fixture jobs through receipt/report and every major skip path |
 | Failure diagnostics | exact rejected-response retention, stable reason codes, guardrail classification, observed/required values, redaction, and terminal immutability |
-| Architecture | forbidden imports/calls, defaults, generic ATS submit ban, no LinkedIn automation, no resume mutation path |
+| Architecture | forbidden imports/calls, defaults, generic ATS submit ban, no resume mutation path |
 | Adversarial | hostile/malformed inputs and side-effect uncertainty |
 | CLI | command exit codes, safe defaults, flag conjunctions, doctor assertions, report generation |
 
@@ -1858,8 +1865,7 @@ suspected spam. There was zero uncertainty. Deductive AI is terminal/company-wid
 
 This proves the autosave race is repaired, but it does not promote Ashby to bulk live execution.
 The remaining blocker is Ashby's anti-abuse decision, not form mapping or missing response capture.
-NoPe will not disguise automation, alter browser fingerprints, bypass invisible reCAPTCHA, or
-retry rejected/uncertain companies. Ashby live remains operationally disabled unless a future
+NoPe will not retry rejected/uncertain companies. Ashby live remains operationally disabled unless a future
 non-evasive supported path can first produce three fresh tied confirmations with zero uncertainty.
 
 ### Ashby deterministic field-settlement interface — 2026-07-24

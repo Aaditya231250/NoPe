@@ -1,9 +1,12 @@
-# NoPe
+# NoPe — Networked Opportunity Pipeline Engine
 
-NoPe is a local, safety-gated job application engine for discovering, evaluating, preparing,
-and submitting applications through supported applicant-tracking systems (ATSs). It combines a
-deterministic state machine with typed model/web/submission gateways, a local SQLite ledger, and
-native Playwright browser automation.
+NoPe is an agentic, high-throughput job application engine for discovering, evaluating, preparing,
+and submitting applications through supported applicant-tracking systems (ATSs). Its name expands
+to **Networked Opportunity Pipeline Engine**. It combines a deterministic state machine with typed
+model/web/submission gateways, a local SQLite ledger, and native Playwright browser automation.
+
+The canonical Python namespace and command are both `nope`. The product maintains no alternate
+package or executable aliases.
 
 The project is candidate-specific by design. It prioritizes truthful answers, immutable resume
 use, explicit policy, exactly-once submission, and recoverable local evidence over raw volume.
@@ -12,10 +15,10 @@ use, explicit policy, exactly-once submission, and recoverable local evidence ov
 
 | Surface | Status |
 | --- | --- |
-| Offline fixture pipeline | Complete; covered by 601 deterministic offline tests |
+| Offline fixture pipeline | Complete; covered by 606 deterministic offline tests |
 | Greenhouse | Live confirmations proven; currently the only production-mature submit path |
 | Ashby | Inventory and fill are mature; live submit is disabled after explicit anti-abuse denial |
-| Lever | Inventory and submit-disabled fill are proven; live submit remains disabled pending dynamic CAPTCHA handling |
+| Lever | Inventory/fill and dynamic-challenge preflight are proven; live promotion still requires a fresh attended canary |
 | Generic ATS | Read-only inventory; submission is forbidden |
 
 Live execution is never enabled by defaults or CI. Historical campaign evidence and private
@@ -102,5 +105,4 @@ non-fixture web, and real-submission calls.
 - [CONTRIBUTING.md](CONTRIBUTING.md): development workflow
 - [SECURITY.md](SECURITY.md): credential and vulnerability handling
 
-NoPe does not automate LinkedIn, solve or bypass CAPTCHAs, fabricate candidate facts, rotate
-identities, or retry uncertain submissions.
+NoPe does not fabricate candidate facts, rotate identities, or retry uncertain submissions.

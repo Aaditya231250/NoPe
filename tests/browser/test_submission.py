@@ -256,9 +256,7 @@ def test_browser_and_ats_paths_have_no_model_gateway_or_linkedin_automation() ->
                     if node.module in {"nope.ports.model", "nope.providers.model"}:
                         prohibited_imports.append(str(path))
                 if isinstance(node, ast.Import):
-                    if any(
-                        alias.name.startswith("nope.providers.model") for alias in node.names
-                    ):
+                    if any(alias.name.startswith("nope.providers.model") for alias in node.names):
                         prohibited_imports.append(str(path))
             lowered = source.casefold()
             if "linkedin.com" in lowered or "click_linkedin" in lowered:

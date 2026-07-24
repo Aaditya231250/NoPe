@@ -110,6 +110,7 @@ async def test_offline_vertical_slice_proves_success_and_fail_closed_paths(
         path.read_text(encoding="utf-8")
         for path in (*result.report_paths.values(), result.proof_path)
     )
+    assert "NoPe campaign report" in exported
     assert "I led a global launch." not in exported
     assert "Describe active security clearance" not in exported
     assert "candidate@example.test" not in exported
