@@ -47,9 +47,7 @@ def target(*, support: str = "low-latency systems") -> ResearchTarget:
         claim="FixtureCo works on low-latency systems.",
         source_url=URL,
         expected_support_text=support,
-        provenance=DestinationProvenance(
-            kind="offline_fixture", source_id="fixture-company"
-        ),
+        provenance=DestinationProvenance(kind="offline_fixture", source_id="fixture-company"),
         confidence=0.95,
     )
 
@@ -109,4 +107,3 @@ async def test_research_rejects_oversized_body() -> None:
 
     with pytest.raises(ResearchBoundExceededError, match="body"):
         await service.capture_one(target(), capabilities=capabilities())
-

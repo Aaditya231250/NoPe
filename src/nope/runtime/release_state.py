@@ -17,9 +17,7 @@ ALLOWED_RELEASE_TRANSITIONS: dict[ReleaseState, frozenset[ReleaseState]] = {
     ReleaseState.PILOT_IN_PROGRESS: frozenset(
         {ReleaseState.PILOT_APPROVED, ReleaseState.INVALIDATED}
     ),
-    ReleaseState.PILOT_APPROVED: frozenset(
-        {ReleaseState.INVALIDATED, ReleaseState.RETIRED}
-    ),
+    ReleaseState.PILOT_APPROVED: frozenset({ReleaseState.INVALIDATED, ReleaseState.RETIRED}),
 }
 
 

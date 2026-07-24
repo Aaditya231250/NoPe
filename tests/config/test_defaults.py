@@ -31,4 +31,3 @@ def test_invalid_boolean_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
 
     with pytest.raises(ValueError, match="invalid boolean"):
         ResolvedSafetySettings.from_environment()
-

@@ -89,9 +89,7 @@ async def test_fake_submission_rejects_non_offline_capability_before_fixture_use
     gateway = FakeSubmissionGateway({"attempt-1": confirmed_result()})
 
     with pytest.raises(GatewayCapabilityError, match="restricted to offline"):
-        await gateway.submit(
-            command(runtime_capabilities=capabilities(RuntimeMode.SHADOW))
-        )
+        await gateway.submit(command(runtime_capabilities=capabilities(RuntimeMode.SHADOW)))
 
     counters = gateway.counters.snapshot()
     assert counters.fixture_calls == 0

@@ -50,4 +50,3 @@ class GatewayCounters:
                 external_calls=self.external_calls,
                 failures=self.failures,
             )
-

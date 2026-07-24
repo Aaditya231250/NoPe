@@ -166,9 +166,7 @@ release_gate_measurements = sa.Table(
     "release_gate_measurements",
     metadata,
     sa.Column("measurement_id", sa.String, primary_key=True),
-    sa.Column(
-        "release_id", sa.ForeignKey("run_releases.release_id"), nullable=False, index=True
-    ),
+    sa.Column("release_id", sa.ForeignKey("run_releases.release_id"), nullable=False, index=True),
     sa.Column("gate", sa.String, nullable=False, index=True),
     sa.Column("sample_ids", sa.JSON, nullable=False),
     sa.Column("ats_sample_counts", sa.JSON, nullable=False),
@@ -180,9 +178,7 @@ release_gate_measurements = sa.Table(
     sa.Column("evaluator_version", sa.String, nullable=False),
     sa.Column("artifact_paths", sa.JSON, nullable=False),
     sa.Column("recorded_at", sa.DateTime(timezone=True), nullable=False),
-    sa.UniqueConstraint(
-        "release_id", "gate", "measurement_id", name="uq_release_gate_measurement"
-    ),
+    sa.UniqueConstraint("release_id", "gate", "measurement_id", name="uq_release_gate_measurement"),
 )
 
 runs = sa.Table(
@@ -252,9 +248,7 @@ application_responses = sa.Table(
     sa.Column(
         "application_id", sa.ForeignKey("applications.application_id"), nullable=False, index=True
     ),
-    sa.Column(
-        "question_id", sa.ForeignKey("application_questions.question_id"), nullable=False
-    ),
+    sa.Column("question_id", sa.ForeignKey("application_questions.question_id"), nullable=False),
     sa.Column("value", sa.JSON, nullable=False),
     sa.Column("source_kind", sa.String, nullable=False),
     sa.Column("sensitive", sa.Boolean, nullable=False),
@@ -270,15 +264,11 @@ application_answers = sa.Table(
     "application_answers",
     metadata,
     sa.Column("answer_id", sa.String, primary_key=True),
-    sa.Column(
-        "response_id", sa.ForeignKey("application_responses.response_id"), nullable=False
-    ),
+    sa.Column("response_id", sa.ForeignKey("application_responses.response_id"), nullable=False),
     sa.Column(
         "application_id", sa.ForeignKey("applications.application_id"), nullable=False, index=True
     ),
-    sa.Column(
-        "question_id", sa.ForeignKey("application_questions.question_id"), nullable=False
-    ),
+    sa.Column("question_id", sa.ForeignKey("application_questions.question_id"), nullable=False),
     sa.Column("intent", sa.String, nullable=False),
     sa.Column("claims", sa.JSON, nullable=False),
     sa.Column("unsupported_claims", sa.JSON, nullable=False),

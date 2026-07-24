@@ -40,9 +40,7 @@ async def test_responses_transport_builds_bounded_structured_request_and_usage()
             "output": [
                 {
                     "type": "message",
-                    "content": [
-                        {"type": "output_text", "text": '{"ok":true,"label":"probe-0"}'}
-                    ],
+                    "content": [{"type": "output_text", "text": '{"ok":true,"label":"probe-0"}'}],
                 }
             ],
             "usage": {"input_tokens": 100, "output_tokens": 10},

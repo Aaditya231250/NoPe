@@ -73,9 +73,7 @@ def redacted_marker(value: object, *, classification: str = "sensitive") -> str:
     """Return a stable correlation marker without exposing the original value."""
 
     requested_class = classification.strip().casefold().replace(" ", "_")
-    normalized = (
-        requested_class if requested_class in KNOWN_REDACTION_CLASSES else "sensitive"
-    )
+    normalized = requested_class if requested_class in KNOWN_REDACTION_CLASSES else "sensitive"
     return f"[REDACTED:{normalized}:{_fingerprint(value)}]"
 
 

@@ -86,9 +86,7 @@ def _seed_question(
     application_factory: Callable[..., ApplicationRecord],
 ) -> None:
     with UnitOfWork(engine) as ledger:
-        ledger.create_application(
-            application_factory(state=ApplicationState.FORM_MAPPED)
-        )
+        ledger.create_application(application_factory(state=ApplicationState.FORM_MAPPED))
         ledger.insert_question(
             ApplicationQuestion(
                 question_id="writing-question-1",
@@ -119,9 +117,7 @@ async def test_sink_commits_exact_response_before_atomic_audit_transaction(
 
     await sink.record_answer_and_evaluations(_answer(), (_evaluation(),))
     with seeded_ledger_engine.connect() as connection:
-        assert connection.scalar(
-            sa.select(sa.func.count()).select_from(application_answers)
-        ) == 1
+        assert connection.scalar(sa.select(sa.func.count()).select_from(application_answers)) == 1
         stored = connection.execute(sa.select(guardrail_evaluations)).mappings().one()
         assert stored["observed_value"] == {"unsupported_claims": [FAILED_TEXT]}
 
@@ -142,9 +138,5 @@ async def test_failed_audit_transaction_keeps_response_but_rolls_back_answer_and
     with UnitOfWork(seeded_ledger_engine) as ledger:
         assert ledger.proposed_response_value("writing-response-1") == FAILED_TEXT
     with seeded_ledger_engine.connect() as connection:
-        assert connection.scalar(
-            sa.select(sa.func.count()).select_from(application_answers)
-        ) == 0
-        assert connection.scalar(
-            sa.select(sa.func.count()).select_from(guardrail_evaluations)
-        ) == 0
+        assert connection.scalar(sa.select(sa.func.count()).select_from(application_answers)) == 0
+        assert connection.scalar(sa.select(sa.func.count()).select_from(guardrail_evaluations)) == 0

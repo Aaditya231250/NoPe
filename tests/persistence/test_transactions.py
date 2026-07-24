@@ -17,7 +17,12 @@ from nope.persistence.models import (
     SubmissionReceiptRecord,
 )
 from nope.persistence.repositories import ConcurrencyConflictError, LedgerIntegrityError
-from nope.persistence.schema_v1 import applications, audit_events, submission_receipts
+from nope.persistence.schema_v1 import (
+    applications,
+    audit_events,
+    submission_attempts,
+    submission_receipts,
+)
 from nope.persistence.uow import UnitOfWork
 from nope.runtime.engine import RuntimeStateEngine
 from nope.runtime.package_freezer import freeze_application_package
@@ -58,9 +63,7 @@ def test_transition_is_atomic_versioned_and_audited(
         occurred_at=NOW + timedelta(seconds=1),
     )
     with UnitOfWork(seeded_ledger_engine) as ledger:
-        assert ledger.transition_application(
-            transition, expected_version=0, run_id="run-1"
-        ) == 1
+        assert ledger.transition_application(transition, expected_version=0, run_id="run-1") == 1
 
     with UnitOfWork(seeded_ledger_engine) as ledger:
         application = ledger.get_application("application-1")
@@ -149,15 +152,11 @@ def test_submission_intent_side_effect_and_receipt_are_transactional_and_idempot
     )
     with UnitOfWork(seeded_ledger_engine) as ledger:
         ledger.create_application(record)
-        assert ledger.record_submission_intent(
-            intent, expected_version=0, run_id="run-1"
-        )
+        assert ledger.record_submission_intent(intent, expected_version=0, run_id="run-1")
 
     with UnitOfWork(seeded_ledger_engine) as ledger:
         assert ledger.current_state(record.application_id) is ApplicationState.SUBMITTING
-        assert ledger.record_submission_intent(
-            intent, expected_version=0, run_id="run-1"
-        ) is False
+        assert ledger.record_submission_intent(intent, expected_version=0, run_id="run-1") is False
         assert ledger.mark_submission_side_effect_started(intent.attempt_id)
 
     receipt = SubmissionReceiptRecord(
@@ -182,13 +181,76 @@ def test_submission_intent_side_effect_and_receipt_are_transactional_and_idempot
     with UnitOfWork(seeded_ledger_engine) as ledger:
         assert ledger.current_state(record.application_id) is ApplicationState.CONFIRMATION_CAPTURED
         assert ledger.has_submission_receipt(record.application_id)
-        assert ledger.record_submission_result(
-            result, run_id="run-1", receipt=receipt
-        ) is False
+        assert ledger.record_submission_result(result, run_id="run-1", receipt=receipt) is False
     with seeded_ledger_engine.connect() as connection:
-        assert connection.scalar(
-            sa.select(sa.func.count()).select_from(submission_receipts)
-        ) == 1
+        assert connection.scalar(sa.select(sa.func.count()).select_from(submission_receipts)) == 1
+
+
+def test_email_verification_checkpoint_is_durable_without_completing_attempt(
+    seeded_ledger_engine: Engine,
+    application_factory: Callable[..., ApplicationRecord],
+) -> None:
+    record = application_factory(state=ApplicationState.POLICY_VALIDATED)
+    intent = SubmissionIntent(
+        attempt_id="attempt-verification",
+        application_id=record.application_id,
+        idempotency_key=SHA_A,
+        release_sha256=SHA_B,
+        resume_sha256=SHA_A,
+        form_signature=SHA_B,
+        started_at=NOW + timedelta(seconds=1),
+    )
+    with UnitOfWork(seeded_ledger_engine) as ledger:
+        ledger.create_application(record)
+        ledger.record_submission_intent(intent, expected_version=0, run_id="run-1")
+        ledger.mark_submission_side_effect_started(intent.attempt_id)
+
+    checkpoint = SubmissionResult(
+        application_id=record.application_id,
+        attempt_id=intent.attempt_id,
+        outcome=SubmissionOutcome.EMAIL_VERIFICATION_REQUIRED,
+        side_effect_may_have_occurred=True,
+        provider_submission_id=None,
+        response_fingerprint=None,
+        completed_at=NOW + timedelta(seconds=2),
+        diagnostic='{"response_status": 422, "verification_segments_populated": 8}',
+    )
+    with UnitOfWork(seeded_ledger_engine) as ledger:
+        assert ledger.record_submission_checkpoint(checkpoint, run_id="run-1")
+        assert ledger.record_submission_checkpoint(checkpoint, run_id="run-1") is False
+
+    with seeded_ledger_engine.connect() as connection:
+        attempt = (
+            connection.execute(
+                sa.select(submission_attempts).where(
+                    submission_attempts.c.attempt_id == intent.attempt_id
+                )
+            )
+            .mappings()
+            .one()
+        )
+        assert attempt["completed_at"] is None
+        assert attempt["outcome"] == "email_verification_required"
+        assert attempt["diagnostic"] == checkpoint.diagnostic
+
+    receipt = SubmissionReceiptRecord(
+        receipt_id="receipt-verification",
+        application_id=record.application_id,
+        attempt_id=intent.attempt_id,
+        confirmation_kind="fixture_confirmation",
+        provider_submission_id="provider-1",
+        response_fingerprint=SHA_A,
+        evidence_ids=("confirmation-1",),
+        confirmed_at=NOW + timedelta(seconds=4),
+    )
+    confirmed = _submission_result(
+        application_id=record.application_id,
+        attempt_id=intent.attempt_id,
+        outcome=SubmissionOutcome.CONFIRMED,
+        side_effect=True,
+    )
+    with UnitOfWork(seeded_ledger_engine) as ledger:
+        assert ledger.record_submission_result(confirmed, run_id="run-1", receipt=receipt)
 
 
 def test_result_failure_rolls_back_attempt_and_state_together(

@@ -65,6 +65,9 @@ class FakeSession(BrowserSession):
     async def click_submit(self) -> SubmissionClickObservation:
         raise AssertionError("adversarial form test must never expose submit")
 
+    async def prepare_submission(self) -> None:
+        return None
+
     async def close(self) -> None:
         return None
 

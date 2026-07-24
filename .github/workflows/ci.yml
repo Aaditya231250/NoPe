@@ -1,0 +1,36 @@
+name: offline-ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  APP_MODE: offline_fixture
+  MODEL_PROVIDER: mock
+  WEB_PROVIDER: fixture
+  SUBMISSION_ENABLED: "false"
+  EXTERNAL_NETWORK_ENABLED: "false"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group dev
+      - run: uv run playwright install --with-deps chromium
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+      - run: uv run mypy src
+      - run: uv run pytest -m offline
+      - run: uv run nope doctor --assert-no-paid-ai --assert-submit-disabled

@@ -59,4 +59,3 @@ def test_promotion_requires_strict_quality_thresholds() -> None:
 
     assert can_promote_concurrency(safe)
     assert not can_promote_concurrency(boundary)
-

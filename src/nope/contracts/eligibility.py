@@ -23,4 +23,3 @@ class EligibilityDecision(ContractModel):
     reasons: tuple[EligibilityReason, ...]
     policy_sha256: Sha256
     decided_at: AwareDatetime
-

@@ -142,4 +142,3 @@ class BoundedResearchService:
 def _stable_id(namespace: str, *parts: str) -> str:
     material = "\0".join((namespace, *parts))
     return hashlib.sha256(material.encode()).hexdigest()
-

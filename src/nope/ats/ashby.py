@@ -13,4 +13,3 @@ class AshbyAdapter(ATSAdapter):
         return "ashbyhq.com" in snapshot.final_url.casefold() or "ashby" in (
             snapshot.form_locator.casefold()
         )
-

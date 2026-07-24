@@ -25,4 +25,3 @@ class BrowserPort(Protocol):
         self,
         request: ConfirmationRequest,
     ) -> ConfirmationEvidence: ...
-

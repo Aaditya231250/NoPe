@@ -70,9 +70,7 @@ async def test_fixture_fetch_and_search_have_zero_external_calls() -> None:
             request_id="fetch-1",
             url="http://localhost:8123/company",
             purpose="research",
-            provenance=DestinationProvenance(
-                kind="offline_fixture", source_id="fixture-company"
-            ),
+            provenance=DestinationProvenance(kind="offline_fixture", source_id="fixture-company"),
             capabilities=capabilities(),
         )
     )
@@ -104,9 +102,7 @@ async def test_missing_fixture_fails_without_network_fallback() -> None:
                 request_id="missing",
                 url="http://localhost:8123/missing",
                 purpose="research",
-                provenance=DestinationProvenance(
-                    kind="offline_fixture", source_id="missing"
-                ),
+                provenance=DestinationProvenance(kind="offline_fixture", source_id="missing"),
                 capabilities=capabilities(),
             )
         )

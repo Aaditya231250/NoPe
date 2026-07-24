@@ -15,7 +15,7 @@ from nope.browser import (
     InMemoryBrowserFailureSink,
     InMemoryFrozenPackageStore,
 )
-from nope.contracts.enums import ATSKind, GuardrailReasonCode, RuntimeMode
+from nope.contracts.enums import ATSKind, CaptchaState, GuardrailReasonCode, RuntimeMode
 from nope.contracts.forms import FieldMapping
 from nope.contracts.gateway import (
     ConfirmationRequest,
@@ -49,9 +49,7 @@ def manager_for(
 ) -> tuple[BrowserManager, InMemoryBrowserFailureSink, FakeSessionFactory]:
     from nope.ats.models import FrozenFillPlan
 
-    store = InMemoryFrozenPackageStore(
-        (plan,) if isinstance(plan, FrozenFillPlan) else ()
-    )
+    store = InMemoryFrozenPackageStore((plan,) if isinstance(plan, FrozenFillPlan) else ())
     sink = InMemoryBrowserFailureSink()
     factory = FakeSessionFactory((session,))
     manager = BrowserManager(
@@ -96,6 +94,39 @@ async def test_read_only_inventory_has_no_mutation_path() -> None:
 
 
 @pytest.mark.asyncio
+async def test_submission_preflight_blocks_captcha_that_became_interactive_late() -> None:
+    url = "https://jobs.lever.co/acme/1/apply"
+    passive = snapshot(ATSKind.LEVER, final_url=url)
+    interactive = passive.model_copy(
+        update={
+            "captcha_state": CaptchaState.INTERACTIVE_REQUIRED,
+            "captcha_provider": "hcaptcha",
+            "captcha_visible": True,
+        }
+    )
+    session = FakeSession((passive, interactive))
+    manager, sink, _ = manager_for(session)
+    request = open_request(ats_kind=ATSKind.LEVER, read_only=False, url=url).model_copy(
+        update={"capabilities": capabilities(RuntimeMode.PILOT)}
+    )
+    await manager.open_form(request)
+
+    with pytest.raises(BrowserSafetyError) as caught:
+        await manager.validate_submission_preflight(
+            request.browser_run_id,
+            request.application_id,
+        )
+
+    assert caught.value.code == "CAPTCHA_INTERACTIVE_REQUIRED"
+    assert session.prepare_submission_count == 1
+    assert session.click_count == 0
+    assert any(
+        evaluation.reason_code is GuardrailReasonCode.CAPTCHA_DETECTED
+        for evaluation in sink.evaluations
+    )
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("kind", "adapter"),
     (
@@ -129,6 +160,43 @@ async def test_native_adapters_fill_only_from_frozen_package(
     assert len(sink.fill_attempts) == 1
     assert sink.evaluations == []
     assert factory.external_call_count == 0
+
+
+@pytest.mark.asyncio
+async def test_hidden_backing_field_does_not_block_its_visible_semantic_widget() -> None:
+    visible = ObservedField(
+        stable_key="location",
+        locator_key="#location",
+        label="Current location",
+        kind="text",
+        required=True,
+    )
+    backing = ObservedField(
+        stable_key="selectedLocation",
+        locator_key="#selected-location",
+        label="Current location",
+        kind="hidden",
+        required=True,
+        visible=False,
+    )
+    observed = snapshot(ATSKind.LEVER, fields=(visible, backing))
+    plan = plan_for(LeverAdapter(), observed)
+    session = FakeSession((observed,))
+    manager, _, _ = manager_for(session, plan=plan)
+    request = open_request(ats_kind=ATSKind.LEVER, read_only=False)
+    await manager.open_form(request)
+
+    result = await manager.fill_form(
+        FillFormRequest(
+            browser_run_id=request.browser_run_id,
+            application_id=request.application_id,
+            package_sha256=plan.package.package_sha256,
+            expected_form_signature=plan.package.inspected_form_signature,
+        )
+    )
+
+    assert result.all_required_fields_valid is True
+    assert session.writes == [("#location", "fixture answer", None)]
 
 
 @pytest.mark.asyncio
@@ -254,9 +322,7 @@ def test_frozen_package_store_rejects_content_tampering() -> None:
     plan = plan_for(AshbyAdapter(), observed)
     tampered = plan.model_copy(
         update={
-            "package": plan.package.model_copy(
-                update={"selected_answer_ids": ("unfrozen-answer",)}
-            )
+            "package": plan.package.model_copy(update={"selected_answer_ids": ("unfrozen-answer",)})
         }
     )
 
@@ -293,9 +359,7 @@ async def test_changed_form_signature_halts_before_fill() -> None:
 @pytest.mark.asyncio
 async def test_expired_package_is_rejected_without_form_mutation() -> None:
     observed = snapshot(ATSKind.LEVER)
-    plan = plan_for(
-        LeverAdapter(), observed, expires_at=NOW + timedelta(minutes=1)
-    )
+    plan = plan_for(LeverAdapter(), observed, expires_at=NOW + timedelta(minutes=1))
     session = FakeSession((observed,))
     manager, _, _ = manager_for(
         session,
@@ -469,7 +533,7 @@ async def test_visually_hidden_file_input_accepts_frozen_upload(tmp_path: Path) 
         (
             "Verify you are human",
             ("https://captcha.example/recaptcha",),
-            "CAPTCHA_DETECTED",
+            "CAPTCHA_INTERACTIVE_REQUIRED",
             GuardrailReasonCode.CAPTCHA_DETECTED,
         ),
         (

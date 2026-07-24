@@ -29,6 +29,7 @@ TERMINAL_STATES = frozenset(
         ApplicationState.SKIPPED_BUDGET_EXHAUSTED,
         ApplicationState.SUBMISSION_FAILED,
         ApplicationState.SUBMISSION_UNCERTAIN,
+        ApplicationState.EMAIL_VERIFICATION_FAILED,
         ApplicationState.OUTREACH_ONLY,
     }
 )
@@ -118,6 +119,7 @@ ALLOWED_TRANSITIONS: dict[ApplicationState, frozenset[ApplicationState]] = {
     ApplicationState.FORM_FILLED: frozenset(
         {
             ApplicationState.POLICY_VALIDATED,
+            ApplicationState.SKIPPED_CAPTCHA,
             ApplicationState.SKIPPED_SENSITIVE_POLICY_GAP,
             ApplicationState.SKIPPED_CHANGED_FORM,
             ApplicationState.SKIPPED_RELEASE_INVALID,
@@ -134,6 +136,46 @@ ALLOWED_TRANSITIONS: dict[ApplicationState, frozenset[ApplicationState]] = {
             ApplicationState.SUBMITTED,
             ApplicationState.SUBMISSION_FAILED,
             ApplicationState.SUBMISSION_UNCERTAIN,
+            ApplicationState.VERIFICATION_REQUESTED,
+        }
+    ),
+    ApplicationState.VERIFICATION_REQUESTED: frozenset(
+        {ApplicationState.EMAIL_VERIFICATION_REQUIRED}
+    ),
+    ApplicationState.EMAIL_VERIFICATION_REQUIRED: frozenset(
+        {
+            ApplicationState.EMAIL_CODE_WAITING,
+            ApplicationState.EMAIL_VERIFICATION_FAILED,
+        }
+    ),
+    ApplicationState.EMAIL_CODE_WAITING: frozenset(
+        {
+            ApplicationState.EMAIL_CODE_RECEIVED,
+            ApplicationState.EMAIL_VERIFICATION_FAILED,
+        }
+    ),
+    ApplicationState.EMAIL_CODE_RECEIVED: frozenset(
+        {
+            ApplicationState.EMAIL_CODE_ENTERED,
+            ApplicationState.EMAIL_VERIFICATION_FAILED,
+        }
+    ),
+    ApplicationState.EMAIL_CODE_ENTERED: frozenset(
+        {
+            ApplicationState.EMAIL_VERIFICATION_READY,
+            ApplicationState.EMAIL_VERIFICATION_FAILED,
+        }
+    ),
+    ApplicationState.EMAIL_VERIFICATION_READY: frozenset(
+        {
+            ApplicationState.FINAL_SUBMITTING,
+            ApplicationState.EMAIL_VERIFICATION_FAILED,
+        }
+    ),
+    ApplicationState.FINAL_SUBMITTING: frozenset(
+        {
+            ApplicationState.SUBMITTING,
+            ApplicationState.EMAIL_VERIFICATION_FAILED,
         }
     ),
     ApplicationState.SUBMITTED: frozenset(

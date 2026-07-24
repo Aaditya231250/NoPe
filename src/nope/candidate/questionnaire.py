@@ -97,10 +97,10 @@ class QuestionnaireCatalog(BaseModel):
 
     def accepts(self, question_id: int, question: str) -> bool:
         expected = self.questions.get(question_id)
-        return (
-            expected is not None
-            and _normalize_question(expected) == _normalize_question(question)
+        return expected is not None and _normalize_question(expected) == _normalize_question(
+            question
         )
+
 
 _QUESTION = re.compile(
     r"^\s{0,3}(?:#{1,6}\s*)?(?:\*\*)?(?:Q(?:uestion)?\s*)?"
@@ -194,11 +194,7 @@ def _parse_answers(
                     raise QuestionnaireImportError(f"duplicate question ID: {question_id}")
                 if current is not None:
                     blocks.append(current)
-                question = (
-                    catalog.questions[question_id]
-                    if catalog is not None
-                    else raw_question
-                )
+                question = catalog.questions[question_id] if catalog is not None else raw_question
                 if not question:
                     raise QuestionnaireImportError(f"question {question_id} has no text")
                 current = (question_id, question, [])

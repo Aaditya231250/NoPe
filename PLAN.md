@@ -1,17 +1,85 @@
 # NoPe V1.1 — Architecture and Delivery Plan
 
-**Status:** Offline implementation and adversarial completion gate passed. Gate 1 was frozen at commit `5795363`; the foundation, provider/persistence, writing/audit, browser/ATS, first executable vertical slice, and cross-boundary adversarial suite are complete. On 2026-07-23 an attended, submit-disabled five-job shadow batch verified bounded model/browser concurrency: four active Greenhouse/Lever forms filled every safely prepared field (29/29 attempts), while one Lever form stopped before writing on three unknown required questions. Exact failure context was retained for a later reviewed release. General discovery campaigns, pilot, and live remain locked.
+**Status:** Offline implementation and adversarial completion gates pass. Gate 1 was frozen at commit `5795363`; the foundation, provider/persistence, writing/audit, browser/ATS, first executable vertical slice, and cross-boundary adversarial suite are complete. Attended live-form work exposed and fixed shared-context contamination, unstable form signatures, ATS route normalization, passive CAPTCHA false positives, and Greenhouse's post-submit email-verification checkpoint. Every real submission recorded as uncertain is terminal and excluded from all future queues: Example Target Company SDE Backend Intern, Example Target Company Software Engineer Intern, Example Target Company Intern Engineering, Example Target Company Software Engineer Intern, Example Target Company Backend Rust Engineer, Example Target Company Software Development Engineer 2, and Example Target Company Backend Engineer API Team. Example Target Company and Example Target Company are also excluded after email-verification checkpoints lost their required same-page browser contexts; neither was counted as confirmed and neither will be restarted. Gmail readonly OAuth and the Greenhouse verification loop are operational, and one Example Target Company application has tied confirmation evidence. On 2026-07-24 a fresh submit-disabled regression canary filled Example Target Company 21/21 and Example Target Company 12/12 fields with zero errors and zero submission attempts after fixes for canonical education values, numeric controls, mutable widget signatures, CAPTCHA/hidden plumbing, and hash-pinned candidate-context retrieval. A subsequent production-threshold canary covered Greenhouse, Ashby, and Lever: all three eligible roles reached `shadow_filled`, all 31 attempted controls were filled, and there were zero errors, login/CAPTCHA blocks, or submit attempts at $0.101275 total model cost. A 7/7/6 real-form candidate set plus replacements now passes the formal labeled gate at 20/20 successful submit-disabled fills: Ashby 7/7, Greenhouse 7/7, and Lever 6/6. The final Example Target Company recheck filled 9/9 attempted controls with zero errors or submit attempts after exact duplicate combobox labels were handled safely. The first formal pilot stopped correctly on its first uncertainty: Example Target Company filled 3/3 controls, but Ashby's invisible-reCAPTCHA flow had not produced a tied ATS response or confirmation within the old six-second observation window. That job will never be retried; the observation window now accommodates Ashby's advertised 30-second execution while remaining fail-closed. A second fresh pilot also stopped on uncertainty: Example Target Company was truthfully filtered below the production threshold, and Example Target Company filled 7/7 controls, but the inventory had selected Lever's hidden hCaptcha plumbing button rather than its visible submit control. Example Target Company will never be retried; submit inventory now requires a visible enabled semantic submit control. A third fresh pilot stopped on Sarvam uncertainty after 6/6 fields filled: an unrelated reCAPTCHA POST prematurely ended confirmation observation after 2.4 seconds. Sarvam will never be retried; only ATS-host POST responses may now end the observation window or count as submission evidence. The first 200-job campaign start reached Example Target Company's Greenhouse email checkpoint, but Gmail's whole-second search/index timestamp excluded a message delivered in the same second as the request; the browser context was then lost when a non-interactive manual fallback received EOF. The matcher now uses a bounded five-second clock-skew window while retaining exact sender/body checks and consumed-message protection. The next campaign start successfully found and entered Example Target Company's code but exposed stale post-verification DOM inventory: the cached verification snapshot had no final submit control, and the ledger correctly rejected downgrading the already-committed side-effect boundary. Every click now re-inventories the current DOM, and any proven pre-click failure after verification becomes terminal uncertainty rather than a persistence crash. The remaining observed blockers outside the frozen gate set require candidate-confirmed current-offer, spoken-language, and internship-hours/duration values rather than more browser relaxation. Example Target Company inventory fell from 119 controls/48 unknown required fields to 57/11; the remaining blockers are genuine candidate-policy gaps for an internship that conflicts with the frozen no-internship-relocation answer. Pilot/live concurrency remains unchanged pending a fresh attended three-submission pilot with 3/3 confirmations and zero uncertainty.
 **Authority:** `PRD.md`, `AGENTS.md`, `CODEX_MASTER_PROMPT.md`, `VOICE_SPEC.md`, and the hash-verified `nope_revision_pack/PLAN_AMENDMENTS_V1_1.md`.  
 **Lead:** Primary Codex agent, acting as architect and integrator.  
-**Last updated:** 2026-07-23.
+**Last updated:** 2026-07-24.
+
+**Live continuation:** V15 stopped correctly after five processed jobs with zero confirmations and
+one terminal uncertainty at Example Target Company. A delayed Ashby `ApiSetFormValue` field-autosave
+response had arrived after the click and was incorrectly retained as the candidate submission
+response. V16 excludes Emergence, every other V15/V14 seeded identity, and all historical
+post-click/confirmation identities and companies. The response selector now admits only Ashby's
+dedicated `/api/non-user-application-form` endpoint, Lever `/apply`, and Greenhouse job routes;
+the live-shaped regression and the full 587-test offline gate pass.
+
+V16 exercised 20 concurrent Azure assessment slots without provider throttling (31 model calls,
+$0.820085) and stopped after three processed jobs at Example Target Company. Diagnostic evidence proved the
+Lever hCaptcha puzzle became visible over the submit control and Playwright never dispatched the
+click or observed an ATS request. A final dynamic-CAPTCHA preflight now runs before `SUBMITTING`
+and the durable side-effect boundary; late challenges transition from `FORM_FILLED` to terminal
+`SKIPPED_CAPTCHA`. V16 identities remain excluded from V17, and Example Target Company is not retried. The
+updated full gate passes Ruff, mypy over 171 files, 588 offline tests, and doctor safe-default
+assertions.
+
+V17 stopped after five processed jobs on an Example Target Company Ashby click with no tied response.
+The job scored 0.34 and should never have reached submit: V15–V17 had inherited the diagnostic
+config whose explicit `minimum_fit_score` is 0.0, rather than the approved production config at
+0.50. V18 restores `config/candidate.local.yaml`; Eventual remains terminal/excluded, and only
+V16/V17 jobs still in pre-browser `SCORED`/`RESEARCHED` states may return to the fresh queue.
+
+V19–V23 established Greenhouse as the only currently mature live submission path. V19 processed
+27 jobs and captured two tied confirmations before one terminal uncertainty caused by an invalid
+board-root seed. V20 processed 41 with two confirmations and no uncertainty. V22 processed 22
+with two confirmations and no uncertainty. V23 processed 14 with no confirmations and no
+uncertainty; its strongest attempted form filled 11/12 controls before deterministic validation
+rejected it. V21's Ashby attempt produced a terminal uncertainty and Ashby remains operationally
+disabled; Lever remains disabled because a dynamic hCaptcha can appear after inventory.
+
+The authoritative V14–V23 summaries total 135 processed jobs and six tied confirmations. Across
+all non-fixture ledgers there are ten unique canonical URLs with durable confirmation receipts:
+Example Target Company, Example Target Company, Example Target Company, Example Target Company, Example Target Company, D3, Example Target Company, Example Target Company, Example Target Company, and
+Example Target Company. Earlier checkpoint arithmetic claiming 160 processed or eleven confirmations was wrong
+and must not be reused. A processed or filled job is never counted as a submission.
+
+Following the operator's updated uncertainty policy, an isolated uncertain submission may be
+recorded as terminal while the remaining queue continues, but only behind the explicit
+`--continue-after-uncertainty` acknowledgement. The default still stops. The uncertain ATS job
+identity and its entire company board remain excluded from every later queue, and no automatic
+retry path exists. Cross-run exclusions now operate at both canonical job and ATS company-board
+identity so an alternate role cannot evade the terminal-company exclusion.
+
+Ashby hardening then used a new 100-call discovery slice at the measured-stable five-search
+concurrency, yielding 97 unique direct URLs and 65 fresh company boards after historical
+exclusions. The first 20-role submit-disabled gate used 20 concurrent Azure assessments and four
+isolated browser workers. It exposed three reusable adapter defects: Ashby's Yes/No widget is one
+hidden checkbox behind two visible buttons; exact `Location` labels were falling through to model
+answers; and broad `employer`/literal radio matching confused sponsorship, degree-equivalence, and
+authorization choices. Explicit Ashby spam rejection text was also being called uncertain despite
+proving that the ATS rejected the application.
+
+The fixes recognize and write the visible Yes/No control while verifying its backing value, map
+exact location labels to the verified current city, give sponsorship precedence over generic work
+authorization/employer text, and select truthful equivalent degree/authorization options. Typeless
+buttons are no longer generic submit fallbacks. An explicit Ashby rejection is now terminal
+`submission_failed`, never confirmed or retried; genuinely unknown post-click outcomes remain
+terminal uncertainty.
+
+The targeted submit-disabled rerun then filled every eligible regression form without error:
+Example Target Company 7/7, N1 7/7, Example Target Company 8/8, Example Target Company 6/6, and Example Target Company 8/8. Example Target Company was truthfully skipped below the
+0.50 production threshold. Both hardening runs recorded zero submit attempts. Ashby's form path is
+therefore ready for a new three-role live canary, but Ashby is not promoted to bulk live execution
+until real final-click evidence proves tied confirmation without spam rejection or uncertainty.
 
 ## 1. Planning outcome
 
-NoPe will be a Python 3.12 local application with a deterministic orchestration core, immutable Pydantic boundary contracts, SQLite/Alembic persistence, native Playwright adapters, and three mandatory side-effect gateways: `ModelGateway`, `WebGateway`, and `SubmissionGateway`. V1 is a high-throughput, single-pass campaign engine: it prepares frozen application packages ahead of submission and can ramp to four isolated browser/submission workers only after measured safety gates pass.
+NoPe will be a Python 3.12 local application with a deterministic orchestration core, immutable Pydantic boundary contracts, SQLite/Alembic persistence, native Playwright adapters, and mandatory side-effect gateways including `ModelGateway`, `WebGateway`, `SubmissionGateway`, and the narrowly scoped `MailGateway`. V1 is a high-throughput, single-pass campaign engine: it prepares frozen application packages ahead of submission and can ramp to four isolated browser/submission workers only after measured safety gates pass.
 
 The system will fail closed. A model can propose structured data but cannot grant work authorization, relax autonomy policy, change application state, spend money, access the public network, or submit a form. Those decisions remain deterministic and are recorded in the operational ledger.
 
 The ledger retains every failed response and guardrail evaluation so failure clusters can be reviewed after the campaign. Guardrail class makes the requested later-pass candidates mechanically distinguishable: quality thresholds and frozen-policy failures may be reviewed under a new release, while immutable safety failures never become relaxation candidates. V1 does not automatically relax policy, create remediation cases, or retry skipped applications. Selected pre-side-effect failures may be reconsidered later under a separately designed and frozen V1.2 release.
+
+The operator-approved high-recall campaign profile uses `minimum_fit_score=0.50`. Azure's separate proceed/skip recommendation and inferred India/student eligibility are advisory rather than blocking; an active role and the numeric score control fit admission. Ordinary unmapped required questions are answered in bounded Azure structured calls after fit admission, reconciled by exact question ID, checked for complete coverage, and then frozen with the package. Sensitive, legal, authorization, salary, employment-history, CAPTCHA, duplicate, and submission-uncertainty decisions remain deterministic or fail closed and may not be invented by the model.
 
 The architectural contract was approved before implementation. Gate 1 initialized Git, created and
 tested the shared contracts, gateway protocols, initial migration, state/release machines, and
@@ -64,6 +132,7 @@ Configuration precedence will be defaults < config file < explicit CLI flags. En
 6. Job fingerprints and application idempotency keys prevent duplicate submission.
 7. An uncertain submission is terminal and is never retried automatically.
 8. An unknown required field, login requirement, incompatible changed form, or policy gap causes a per-application skip. CAPTCHA is recorded and always blocks CAPTCHA interaction and submission; submit-disabled shadow may still validate ordinary mapped fields without touching it.
+8a. A Greenhouse email security-code prompt is not CAPTCHA or submission uncertainty: park the same page/context, poll only allowlisted senders with Gmail readonly access, keep the code in memory only, consume each message once, and resume submit exactly once. Timeout falls back to attended manual entry and never creates a second application attempt.
 9. Offline mode cannot reach a non-loopback address, instantiate a paid provider, or invoke a real submission adapter.
 10. Shadow mode can inspect and fill real forms but has no code path capable of final submission.
 11. Generic ATS support remains parse/map/fill-only until separately validated.
@@ -136,6 +205,7 @@ src/nope/
     model.py
     web.py
     submission.py
+    mail.py
     browser.py
     repositories.py
     clock.py
@@ -191,6 +261,8 @@ src/nope/
     web/
       fixture.py
       azure.py
+    mail/
+      gmail.py
     submission/
       fake.py
       playwright.py
@@ -285,6 +357,22 @@ Each domain package exposes its public surface through its `__init__.py`; cross-
 | CLI | runtime and composition modules | duplicated business rules |
 
 ### 4.3 Campaign targets
+
+The operator's final production acceptance test is a bounded 200-application campaign with at
+least 100 tied `CONFIRMATION_CAPTURED` receipts. A prepared or filled form does not count as a
+success. The test may begin only after the formal 20-form submit-disabled shadow gate and the
+exactly-three attended pilot both pass. It starts with one submission worker, promotes concurrency
+only through the frozen ramp metrics, and stops on the first uncertain submission. Closed,
+ineligible, CAPTCHA/login-blocked, policy-gap, duplicate, and unsupported applications remain
+truthful skips rather than being forced through to satisfy the numeric target.
+
+The campaign assessment interface exposes `assessment_concurrency` in the bounded range 1–20,
+with 20 selected for the current operator-authorized throughput test. This controls independent,
+pre-submit Azure assessment requests and the matching queue-prefetch chunk only; it does not raise
+the frozen four-browser/four-submission ceiling, weaken per-company serialization, or allow work
+to continue after an uncertain submission. Provider throttling is treated as a failed pre-submit
+assessment and causes the next fresh campaign to use a lower explicit value rather than retrying a
+submission-sensitive action.
 
 V1 is designed for a one-time campaign with separate planning targets:
 
@@ -396,6 +484,100 @@ jobs.lever.co
 ```
 
 A static list is not the complete public-web boundary. A public HTTPS destination may also be admitted when it is an operator seed, a canonical job/company origin, an ATS redirect tied to that job, or a cited research URL fetched through `WebGateway`. Each admission records provenance and revalidates DNS/IP and every redirect hop. Private/link-local/reserved targets, local files, credential-bearing URLs, unrelated navigation, and model output acting as the sole authorization remain denied.
+
+### 4.8 Production-hardening loop and adaptive boundaries
+
+The July 24 hardening cycle optimizes confirmed applications per unit of browser/model work, not raw
+URLs processed. Its primary near-term metric is at least 35% `CONFIRMATION_CAPTURED` among fresh,
+active, supported-ATS applications that clear deterministic authorization/legal checks and do not
+present CAPTCHA or login challenges. Raw discovery leads, hard-ineligible jobs, closed roles, and
+CAPTCHA/login challenges remain visible in separate denominators so discovery quality and browser
+reliability cannot hide behind each other.
+
+Unknown form values are resolved through a typed inference ladder:
+
+1. exact frozen autonomy/candidate value;
+2. deterministic logical derivation from verified values;
+3. campaign preference chosen within a predeclared range (for example a non-binding desired start
+   date, relocation preference, or optional free-text response);
+4. model-authored answer grounded in verified candidate material or explicitly labeled motivation;
+5. skip only when a required value would invent identity, education, employment, achievement,
+   authorization, citizenship, legal, compensation-history, or other consequential facts.
+
+Geographic, demographic, authorization, and legal values never derive from stereotypes or place
+names. The already confirmed questionnaire values for India, Asian demographic identity, and
+country-specific authorization remain the source of truth. Large forms are answered in bounded
+question batches, merged by stable question ID, checked for complete required-field coverage, and
+given deterministic fallbacks only for the safe categories above. Optional layout/widget noise is
+excluded before model calls.
+
+The browser execution ladder is ATS-specific semantic mapping, accessibility/label association,
+stable DOM attributes, constrained widget-specific interaction, and diagnostic screenshot/DOM
+capture. Visual or computer-use assistance may propose a mapping during shadow diagnostics, but it
+cannot receive submission capability or override sensitive-answer and duplicate guards. CAPTCHA is
+never solved, bypassed, outsourced, or hidden from detection. A challenge preserves the diagnostic
+state and becomes a manual checkpoint or terminal skip. The runtime may reduce needless challenge
+triggers through stable legitimate sessions, bounded request rates, and correct ATS navigation, but
+does not spoof fingerprints, rotate identities/proxies, or imitate human behavior to evade controls.
+
+Paid work starts with the existing USD 40 hard cap (approximately INR 3,500 at planning time), with
+stage accounting and automatic shutdown when marginal confirmed-application yield deteriorates.
+The remaining operator balance is reserved for Codex integration and subsequent evidence-based
+iterations; a later increase requires an explicit plan/config revision even though the operator has
+authorized broad use of the available balance.
+
+The 2026-07-24 live-form evidence adds the following frozen integration rules:
+
+- The production `minimum_fit_score=0.50` profile completed a submit-disabled three-ATS canary on
+  Example Target Company (Greenhouse), Example Target Company (Ashby), and Example Target Company (Lever): 3/3 `shadow_filled`, 31/31
+  attempted controls filled, zero fill/inventory errors, zero login or active-CAPTCHA blocks, and
+  zero submit attempts. Four bounded model calls cost an estimated USD 0.101275, or USD 0.033758
+  per prepared application. Evidence is retained under
+  `artifacts/canary-three-ats-production-20260724/`; this is a regression canary, not a substitute
+  for the formal labeled 7/7/6 shadow distribution.
+- A subsequent 20-role candidate set used the required 7 Ashby / 7 Greenhouse / 6 Lever
+  distribution with the same production threshold. Seven roles filled, nine were filtered as
+  low-fit/inactive, and four eligible roles failed closed on required answers; there were zero
+  submit attempts at USD 0.599230 model cost. Read-only DOM inspection showed that Lever custom
+  cards put repeated prompts in sibling `.application-label` elements. The generic inventory now
+  preserves those labels; a verified GitHub profile may satisfy a required portfolio control only
+  when project sharing is explicitly enabled; and a single frozen citizenship deterministically
+  answers an exact nationality control. The Altimate recheck consequently improved from blocked
+  to 4/4 filled. HackerRank and Binance remain policy-data gaps, not browser failures. Evidence is
+  retained under `artifacts/shadow-formal-20-production-20260724/` and
+  `artifacts/diagnostic-four-blockers-v2-20260724/`. This candidate set does not pass the formal
+  gate because the gate requires twenty successfully inventoried, labeled, filled forms.
+
+- The formal submit-disabled labeled gate is now complete at 20/20 successful fills across the
+  required distribution: Ashby 7/7, Greenhouse 7/7, and Lever 6/6. The final Greenhouse Example Target Company
+  recheck accepted only duplicate combobox portals whose rendered labels were all the identical
+  exact verified city, filled 9/9 attempted controls, and recorded zero errors, login/active-CAPTCHA
+  blocks, or submit attempts. The one-job evidence is retained under
+  `artifacts/shadow-Example Target Company-combobox-recheck-20260724/`; its single bounded model call cost an
+  estimated USD 0.021315. This unlocks only the exactly-three-job attended pilot, not unattended
+  live batching or increased concurrency.
+
+- Candidate education is typed configuration, not prompt-only inference: university, exact degree,
+  ATS degree category, discipline, CGPA value/scale, and graduation date are hashed with the release.
+- Current-offer summary, ordered native/professional spoken languages, internship hours per week,
+  and internship duration/date-range text are optional typed candidate facts. Their safe defaults
+  are unset; required controls fail closed until the candidate confirms exact values. Repeated
+  spoken-language controls resolve by their explicit ordinal only when their option set is a
+  natural-language directory, never when the same generic label denotes programming proficiency.
+- Internship stipend policy is separate from annual full-time compensation. It is configured as a
+  monthly amount by country, remains unset by default, and is the only source for required current
+  or expected stipend controls; misspelled ATS labels do not permit model invention.
+- Any additional candidate calibration sent to a model is an explicitly configured local UTF-8
+  artifact whose SHA-256 must match before release construction or execution. Only bounded,
+  question-relevant excerpts are included; contact details are redacted first.
+- Dynamic Greenhouse education directories use canonical ATS options. A missing verified school is
+  represented by the truthful `Other` option, while the immutable resume retains the exact school.
+- CAPTCHA response-token controls and duplicate hidden widget backing values are browser plumbing,
+  not candidate questions. They are excluded only when independently recognized; CAPTCHA state is
+  still detected and enforced, and a unique invisible required question still blocks execution.
+- Mutable widget display state (selected month text, loading labels, calendar contents) may not alter
+  the logical form signature. Stable machine keys, question labels, kinds, required flags, and exact
+  choice sets remain the revalidation authority.
 
 ## 5. Shared Pydantic contracts
 
@@ -1360,6 +1542,20 @@ It must also preserve a rejected response and its exact guardrail evaluations wi
 - Only after offline completion: run shadow mode against real forms with explicit user authorization/network access.
 - Pilot and live execution remain separate user-authorized operational stages and are never CI actions.
 
+### Greenhouse email-verification integration
+
+```text
+submit click -> security-code field detected -> EMAIL_VERIFICATION_REQUIRED
+-> preserve page/context -> EMAIL_CODE_WAITING
+-> newest post-request allowlisted Gmail message -> EMAIL_CODE_RECEIVED
+-> enter code locally -> EMAIL_CODE_ENTERED -> EMAIL_VERIFICATION_READY
+-> final submit exactly once -> confirmed receipt or terminal uncertainty
+```
+
+- Gmail access uses the single `gmail.readonly` OAuth scope; passwords, inbox-writing scopes, and email forwarding are not accepted.
+- Sender, timestamp, and exact Greenhouse body phrases must all match. Code values are never serialized or logged; only consumed Gmail message IDs persist locally to prevent reuse after restart.
+- After the configured polling window (180 seconds in the local live profile), an attended manual checkpoint keeps the same page open. The system does not restart the application.
+
 ## 12. Offline testing strategy
 
 ### 12.1 Isolation harness
@@ -1492,3 +1688,171 @@ Gate 1 is authorized with these final decisions:
 The two-phase form issue is resolved architecturally: preparation includes read-only form inventory because custom questions often cannot be known earlier; submission later reopens and verifies the form from a frozen package.
 
 The completed calibration input is `NoPe_Candidate_Calibration_Completed_v2.md` (SHA-256 `35425d795525fb7a09457d31b6a1572e40d741cd45b54cca6b6dd8598aa2a242`). It is candidate input, not automatically verified documentary evidence. The current/permanent location, country-specific authorization, internship-date disclosure boundary, salary targets, six personal stories, and no-non-compete/legal-restriction clarification are resolved. Country-specific work authorization remains unchanged: India is verified; no universal authorization is inferred.
+
+## 16. Live campaign continuation — 2026-07-24
+
+The bounded acceptance target is 200 real application attempts with at least 100 tied
+`CONFIRMATION_CAPTURED` receipts. Live execution is authorized by the operator, but remains
+conditional on truthful sensitive answers, exactly-once submission, and immediate stop on the
+first uncertainty.
+
+The latest campaign exposed a release-blocking defect: foreign-role work authorization and
+sponsorship answers were looked up using the candidate's residence (`India`) instead of the
+question/job jurisdiction. The frozen Example Target Company package therefore prepared `Yes` for US work
+authorization and `No` for US sponsorship, the inverse of the frozen policy. The corrected
+interface resolves a unique jurisdiction from the form question plus job location, performs a
+canonical country lookup, and fails closed when the jurisdiction is absent or ambiguous.
+
+Example Target Company is terminal/no-retry because its verification browser context was lost after a submission
+attempt began. Other permanent exclusions are Example Target Company, Example Target Company, Example Target Company, Example Target Company internship,
+Example Target Company, Example Target Company, Example Target Company API Team, Example Target Company (already confirmed), Example Target Company, Example Target Company, and
+every URL recorded by the ledger as confirmed, uncertain, or context-lost. Future manifests must
+exclude these identities before ordering or truncation.
+
+The first V5 live canary (Instead) is also terminal/no-retry. It reached email verification and the
+code was received and entered, but no tied confirmation was captured before the browser context
+closed. Its frozen package revealed adjacent Greenhouse question text leaking through DOM help
+text: the computer-type question was incorrectly mapped to `linkedin_url`. DOM inventory now
+limits fallback help text to the nearest explicit question wrapper so adjacent prompts cannot
+change semantic mapping.
+
+The V6 campaign stopped on its first uncertainty after 15 processed items and zero confirmations.
+Playpower Labs (`6087e852-9d62-4103-aa77-c3773974549a`) is terminal/no-retry: all six fields were
+filled and the submit click started, but no tied successful ATS response or confirmation page was
+captured. That run also produced only pre-submit blockers elsewhere: PayPay's privacy agreement,
+HackerRank's dynamic `0-2` experience band, Atomicwork's unsupported-experience questions, and an
+Ashby `type=url` control. Those interfaces now map privacy to frozen consent, use the truthful
+lowest experience band, conservatively answer unsupported experience as `No`, and inventory URL
+inputs as fillable text.
+
+The V7 PayPay canary is terminal/no-retry after reaching final email verification without a tied
+receipt. The repeated trace isolated a confirmation-observer phase bug: the final verification
+click saw the pre-existing "security code" text and treated it as terminal before the delayed
+Greenhouse confirmation render. Final verification clicks now ignore pre-existing verification
+copy and continue observing for the bounded window until actual confirmation or a terminal
+non-confirmation outcome.
+
+Continuation gate:
+
+1. Pass exact US authorization/sponsorship regression tests and the complete offline gate.
+2. Repair and test Greenhouse segmented verification entry: type from the first segment, verify all
+   eight digits remain populated, and require the visible verification submit control to be enabled.
+3. Run one fresh persistent browser/profile with one worker against three fresh India Greenhouse
+   roles that do not ask unresolved foreign authorization questions.
+4. Promote to the 200-run only after 3/3 tied confirmations and zero uncertainty.
+5. Ensure at least 200 fresh, supported, non-terminal URLs remain after exclusions.
+
+### Greenhouse final-verification diagnostic gate — 2026-07-24
+
+The V8 Perch Energy canary proved that receiving and entering all eight code segments is not
+sufficient evidence of a completed submission. The final click returned to the verification form,
+but the durable attempt retained only the pre-click side-effect marker: it had no checkpointed
+outcome or diagnostic, and the browser run referenced no post-click artifacts. Perch Energy is
+terminal/no-retry.
+
+Before another live canary, the browser/submission boundary must expose and persist a redacted
+`SubmissionClickObservation` containing:
+
+- selected ATS POST response URL, status, and a bounded response body;
+- whether verification existed before and after the click;
+- verification segment count and populated count, never the segment values;
+- current verification-submit enabled state;
+- bounded visible verification error text; and
+- final URL.
+
+`BrowserSession.capture_diagnostic` must additionally write a redacted metadata JSON artifact.
+Screenshots mask verification inputs and serialized DOM replaces their values, so the security code
+is never stored. The campaign must capture distinct post-final-click screenshot, DOM, and metadata
+artifacts before closing the page and attach all paths to the browser-run ledger.
+
+The submission repository adds an idempotent, non-terminal checkpoint operation for
+`EMAIL_VERIFICATION_REQUIRED`. It updates the existing durable attempt's outcome and diagnostic
+without setting `completed_at`, creating a receipt, or making the attempt retryable. The final
+confirmed/uncertain result remains the only operation that completes the attempt. Exact offline
+browser and persistence regressions must cover redaction, response/error capture, segment occupancy,
+checkpoint durability, and final-result completion.
+
+No 200-run promotion is allowed until one fresh canary yields enough tied evidence to explain the
+Greenhouse final-verification result, followed by three fresh confirmations out of three attempts.
+
+The V9 Atomicwork canary (`https://job-boards.greenhouse.io/atomicwork/jobs/4143684008`)
+captured the missing evidence and is terminal/no-retry. Greenhouse returned HTTP 428 with
+`invalid-security-code` while all eight segments were populated and the final submit control was
+enabled. The Gmail adapter had normalized the entire message body with `casefold()` before token
+extraction, silently changing Greenhouse's case-sensitive mixed-case token. Phrase checks now use a
+separate case-folded view while `_CODE_PATTERN` extracts from case-preserved text. An exact offline
+mail regression freezes this behavior. A fresh canary is still required; V9 did not confirm and does
+not satisfy any promotion count.
+
+The post-fix gate then passed 3/3 with tied `CONFIRMATION_CAPTURED` receipts for Example Target Company
+(`7179793`), Example Target Company (`8514450002`), and Example Target Company (`7793050`). The V14 200-job campaign was
+started and stopped after five processed jobs on Example Target Company Technologies
+(`https://jobs.ashbyhq.com/example-company/49eeee45-9cd2-4bb7-a182-1634cca3d4e9`), which is now
+terminal/no-retry. Its selected HTTP 200 response was not a submit response; it was Ashby's delayed
+`ApiSetFormValueToFile` resume mutation. Ashby file writes now require the tied successful upload
+mutation before fill validation can pass, and upload mutations are excluded from submission-response
+selection. Post-click diagnostic artifacts are attached durably to the browser-run ledger.
+
+Large-run manifests now canonicalize Greenhouse host aliases, collapse Ashby `/application` and
+Lever `/apply` variants, exclude terminal identities before truncation, reject senior/leadership/
+quant/trading/sales-engineering/data-analyst titles, and admit at most one role per company. After
+these filters, 242 fresh in-scope company identities remain, enough for the requested 200-job run.
+
+### Ashby final-click quiescence gate — 2026-07-24
+
+The first dedicated Ashby canary after form hardening filled Example Target Company 7/7 but produced no final
+Ashby application POST, confirmation, explicit rejection, or interactive CAPTCHA. A second canary
+filled Example Target Company 8/8 and captured four delayed successful `ApiSetFormValue` POSTs after the click, but
+again no `/api/non-user-application-form` response. Both companies and every role on their boards
+are terminal/no-retry.
+
+Inspection of the exact public Ashby client bundle established the missing interface contract.
+Every field is persisted asynchronously, and the submit handler maintains an in-flight field-write
+set. If that set is non-empty, clicking Submit does not execute reCAPTCHA or call the final
+application mutation; it emits the bounded “updating your application” path and asks the candidate
+to try again. The two canary traces match that branch exactly. Passive invisible-reCAPTCHA presence
+alone was therefore not evidence that reCAPTCHA had rejected either click.
+
+`NativePlaywrightSession` now tracks Ashby `ApiSetFormValue*` requests from session creation through
+request completion/failure. Before resolving or clicking the final control, it requires zero
+in-flight field mutations plus a 1.5-second quiet period. Failure to achieve quiescence within 30
+seconds is a proven pre-click `ASHBY_FIELD_UPDATE_TIMEOUT`, not an uncertain submission. The
+offline regression creates a delayed field mutation whose submit handler refuses to run while the
+mutation is pending; it proves the adapter waits, then captures only the dedicated successful
+application POST and confirmation.
+
+The complete gate then passed (`ruff`, mypy over 171 source files, 601 offline tests, and the safe
+doctor assertions). A fresh Deductive AI shadow run filled 3/3 with no submission attempt. Its
+single live canary also filled 3/3 and, after the quiescence gate, reached a determinate terminal
+result: Ashby's dedicated final submission path ran and explicitly rejected the application as
+suspected spam. There was zero uncertainty. Deductive AI is terminal/company-wide no-retry.
+
+This proves the autosave race is repaired, but it does not promote Ashby to bulk live execution.
+The remaining blocker is Ashby's anti-abuse decision, not form mapping or missing response capture.
+NoPe will not disguise automation, alter browser fingerprints, bypass invisible reCAPTCHA, or
+retry rejected/uncertain companies. Ashby live remains operationally disabled unless a future
+non-evasive supported path can first produce three fresh tied confirmations with zero uncertainty.
+
+The V14–V23 arithmetic remains 135 processed and six tied campaign confirmations. Adding the three
+dedicated Example Target Company, Example Target Company, and Deductive canaries brings the campaign-family processed count to 138.
+Across all non-fixture ledgers there are still ten unique confirmed URLs; the only eleventh receipt
+found by the ledger audit is the localhost fixture and is excluded.
+
+## 17. GitHub repository cleanup — 2026-07-24
+
+The publishable tree is source-first: reusable examples remain under `config/`, while one-off
+shadow/pilot/live manifests and all runtime evidence live under ignored `artifacts/`. Private
+candidate inputs, OAuth material, resumes, SQLite ledgers, browser profiles, environment files,
+coverage output, caches, and editor state are excluded from Git.
+
+Public documentation now distinguishes implemented capability from operational promotion:
+Greenhouse is the only production-mature live submit path; Ashby inventory/fill are mature but
+live submission is disabled after a tied anti-abuse denial; Lever inventory/fill are proven but
+live submission remains disabled pending a CAPTCHA-safe boundary. CI runs only Ruff, mypy, the
+offline test marker, and doctor safe-default assertions with all network/paid/submit capabilities
+explicitly disabled.
+
+Before publishing, the operator must choose repository visibility and a license. A private
+repository is the safe default because the product specification, delivery history, and policy
+example intentionally contain candidate-specific context. No Git remote or push is configured by
+this cleanup.

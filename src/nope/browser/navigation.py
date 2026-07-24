@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlunsplit
 
 from nope.browser.errors import BrowserSafetyError
 from nope.contracts.enums import ATSKind, RuntimeMode
@@ -20,6 +20,21 @@ _ATS_HOSTS: dict[ATSKind, frozenset[str]] = {
     ATSKind.GENERIC: frozenset(),
     ATSKind.UNKNOWN: frozenset(),
 }
+
+
+def application_form_url(url: str, ats_kind: ATSKind, *, offline: bool) -> str:
+    """Return the ATS form route while preserving the admitted origin."""
+
+    if offline or ats_kind is ATSKind.GREENHOUSE:
+        return url
+    parsed = urlsplit(url)
+    path = parsed.path.rstrip("/")
+    suffix = "/application" if ats_kind is ATSKind.ASHBY else "/apply"
+    if ats_kind not in {ATSKind.ASHBY, ATSKind.LEVER} or path.endswith(suffix):
+        return url
+    return urlunsplit(
+        (parsed.scheme, parsed.netloc, f"{path}{suffix}", parsed.query, parsed.fragment)
+    )
 
 
 class BrowserNavigationPolicy:

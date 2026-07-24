@@ -67,9 +67,7 @@ def _seed_application_question(
     application_factory: Callable[..., ApplicationRecord],
 ) -> None:
     with UnitOfWork(engine) as ledger:
-        ledger.create_application(
-            application_factory(state=ApplicationState.FORM_MAPPED)
-        )
+        ledger.create_application(application_factory(state=ApplicationState.FORM_MAPPED))
         ledger.insert_question(
             ApplicationQuestion(
                 question_id="question-1",

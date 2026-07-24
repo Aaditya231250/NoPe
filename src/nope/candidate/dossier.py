@@ -231,9 +231,7 @@ class DossierBuilder:
         facts_by_id: dict[str, CandidateFact],
     ) -> None:
         referenced_fact_ids = {
-            fact_id
-            for fact_ids in provenance.field_fact_ids.values()
-            for fact_id in fact_ids
+            fact_id for fact_ids in provenance.field_fact_ids.values() for fact_id in fact_ids
         }
         referenced_fact_ids.update(provenance.verified_metric_fact_ids.values())
         unknown = sorted(referenced_fact_ids.difference(facts_by_id))

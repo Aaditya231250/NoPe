@@ -12,4 +12,3 @@ class GreenhouseAdapter(ATSAdapter):
     def recognizes(self, snapshot: FormSnapshot) -> bool:
         target = snapshot.final_url.casefold()
         return "greenhouse.io" in target or "greenhouse" in snapshot.form_locator.casefold()
-

@@ -66,6 +66,24 @@ class FixtureBrowserSession(BrowserSession):
             raise AssertionError("offline fixture did not configure a click observation")
         return self._click_observation
 
+    async def prepare_submission(self) -> None:
+        return None
+
+    async def email_verification_ready(self) -> bool:
+        return False
+
+    async def enter_email_verification_code(self, code: str) -> bool:
+        del code
+        return False
+
+    async def capture_diagnostic(
+        self,
+        screenshot_path: str,
+        dom_path: str,
+        metadata_path: str | None = None,
+    ) -> None:
+        del screenshot_path, dom_path, metadata_path
+
     async def close(self) -> None:
         self.closed = True
 

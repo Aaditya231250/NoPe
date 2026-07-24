@@ -40,8 +40,7 @@ def write_artifact_manifest(
                 "path": relative.as_posix(),
                 "sha256": file_sha256(resolved),
                 "size_bytes": resolved.stat().st_size,
-                "media_type": mimetypes.guess_type(resolved.name)[0]
-                or "application/octet-stream",
+                "media_type": mimetypes.guess_type(resolved.name)[0] or "application/octet-stream",
             }
         )
     payload = {
@@ -56,4 +55,3 @@ def write_artifact_manifest(
     )
     os.chmod(manifest_path, 0o600)
     return payload
-

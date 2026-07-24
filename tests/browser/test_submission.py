@@ -57,9 +57,7 @@ def permit(ats_kind: ATSKind = ATSKind.ASHBY) -> FrozenSubmissionPermit:
 async def test_fake_submission_is_idempotent_and_never_counts_real_side_effect() -> None:
     gateway = FakeSubmissionGateway(clock=FixedClock())
     command = submission_command()
-    guardian = SubmissionGuardian(
-        permit=permit(), gateway=gateway, fake_submission=True
-    )
+    guardian = SubmissionGuardian(permit=permit(), gateway=gateway, fake_submission=True)
 
     first = await guardian.submit(command)
     second = await guardian.submit(command)
@@ -86,9 +84,7 @@ async def test_fake_gateway_deduplicates_repeated_direct_calls() -> None:
 @pytest.mark.asyncio
 async def test_terminal_guardian_rejects_different_attempt_identity() -> None:
     gateway = FakeSubmissionGateway(clock=FixedClock())
-    guardian = SubmissionGuardian(
-        permit=permit(), gateway=gateway, fake_submission=True
-    )
+    guardian = SubmissionGuardian(permit=permit(), gateway=gateway, fake_submission=True)
     await guardian.submit(submission_command())
 
     with pytest.raises(BrowserSafetyError) as caught:
@@ -109,9 +105,7 @@ async def test_generic_ats_and_missing_capability_are_denied_before_gateway() ->
     assert generic_error.value.code == "GENERIC_ATS_SUBMIT_FORBIDDEN"
     assert gateway.call_count == 0
 
-    real_guardian = SubmissionGuardian(
-        permit=permit(), gateway=gateway, fake_submission=False
-    )
+    real_guardian = SubmissionGuardian(permit=permit(), gateway=gateway, fake_submission=False)
     with pytest.raises(BrowserSafetyError) as capability_error:
         await real_guardian.submit(submission_command())
     assert capability_error.value.code == "CAPABILITY_DENIED"
@@ -130,9 +124,7 @@ async def test_real_gateway_confirms_only_with_tied_receipt_evidence() -> None:
             response_body='{"status":"ok"}',
         )
     )
-    gateway = PlaywrightSubmissionGateway(
-        permit=permit(), transport=transport, clock=FixedClock()
-    )
+    gateway = PlaywrightSubmissionGateway(permit=permit(), transport=transport, clock=FixedClock())
     command = submission_command(mode=RuntimeMode.PILOT)
 
     result = await gateway.submit(command)
@@ -162,9 +154,7 @@ async def test_click_errors_are_classified_by_side_effect_boundary(
     expected: SubmissionOutcome,
 ) -> None:
     transport = ClickTransport(error=error)
-    gateway = PlaywrightSubmissionGateway(
-        permit=permit(), transport=transport, clock=FixedClock()
-    )
+    gateway = PlaywrightSubmissionGateway(permit=permit(), transport=transport, clock=FixedClock())
     command = submission_command(mode=RuntimeMode.PILOT)
     result = await gateway.submit(command)
     repeated = await gateway.submit(command)
@@ -183,9 +173,7 @@ async def test_unconfirmed_started_click_is_terminal_uncertain_and_never_retried
             diagnostic="server disconnected after accepting POST",
         )
     )
-    gateway = PlaywrightSubmissionGateway(
-        permit=permit(), transport=transport, clock=FixedClock()
-    )
+    gateway = PlaywrightSubmissionGateway(permit=permit(), transport=transport, clock=FixedClock())
     command = submission_command(mode=RuntimeMode.PILOT)
 
     first = await gateway.submit(command)
@@ -198,6 +186,31 @@ async def test_unconfirmed_started_click_is_terminal_uncertain_and_never_retried
 
 
 @pytest.mark.asyncio
+async def test_explicit_ashby_spam_rejection_is_terminal_failed_not_uncertain() -> None:
+    transport = ClickTransport(
+        SubmissionClickObservation(
+            click_started=True,
+            confirmation_text=(
+                "We couldn't submit your application. Your application submission was "
+                "flagged as possible spam."
+            ),
+            final_url="https://jobs.ashbyhq.com/acme/job/application",
+        )
+    )
+    gateway = PlaywrightSubmissionGateway(permit=permit(), transport=transport, clock=FixedClock())
+    command = submission_command(mode=RuntimeMode.PILOT)
+
+    first = await gateway.submit(command)
+    repeated = await gateway.submit(command)
+
+    assert first == repeated
+    assert first.outcome is SubmissionOutcome.DENIED
+    assert first.side_effect_may_have_occurred is True
+    assert first.diagnostic == "ATS explicitly rejected the submitted application"
+    assert transport.call_count == 1
+
+
+@pytest.mark.asyncio
 async def test_real_terminal_gateway_rejects_different_attempt_identity() -> None:
     transport = ClickTransport(
         SubmissionClickObservation(
@@ -206,15 +219,11 @@ async def test_real_terminal_gateway_rejects_different_attempt_identity() -> Non
             diagnostic="unknown after click",
         )
     )
-    gateway = PlaywrightSubmissionGateway(
-        permit=permit(), transport=transport, clock=FixedClock()
-    )
+    gateway = PlaywrightSubmissionGateway(permit=permit(), transport=transport, clock=FixedClock())
     await gateway.submit(submission_command(mode=RuntimeMode.PILOT))
 
     with pytest.raises(BrowserSafetyError) as caught:
-        await gateway.submit(
-            submission_command(mode=RuntimeMode.PILOT, attempt_id="attempt-2")
-        )
+        await gateway.submit(submission_command(mode=RuntimeMode.PILOT, attempt_id="attempt-2"))
     assert caught.value.code == "DUPLICATE_RISK_DETECTED"
     assert transport.call_count == 1
 
@@ -228,9 +237,7 @@ async def test_success_status_without_receipt_marker_is_uncertain() -> None:
             response_body="generic HTML",
         )
     )
-    gateway = PlaywrightSubmissionGateway(
-        permit=permit(), transport=transport, clock=FixedClock()
-    )
+    gateway = PlaywrightSubmissionGateway(permit=permit(), transport=transport, clock=FixedClock())
     result = await gateway.submit(submission_command(mode=RuntimeMode.PILOT))
     assert result.outcome is SubmissionOutcome.UNCERTAIN
     assert result.confirmation_evidence_ids == ()
@@ -250,8 +257,7 @@ def test_browser_and_ats_paths_have_no_model_gateway_or_linkedin_automation() ->
                         prohibited_imports.append(str(path))
                 if isinstance(node, ast.Import):
                     if any(
-                        alias.name.startswith("nope.providers.model")
-                        for alias in node.names
+                        alias.name.startswith("nope.providers.model") for alias in node.names
                     ):
                         prohibited_imports.append(str(path))
             lowered = source.casefold()

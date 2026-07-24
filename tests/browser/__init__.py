@@ -1,2 +1,1 @@
 """Browser execution tests."""
-

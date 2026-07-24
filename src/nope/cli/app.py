@@ -9,11 +9,14 @@ from typing import Annotated
 import sqlalchemy as sa
 import typer
 
+from nope.cli.campaign import campaign_app
 from nope.cli.candidate import candidate_app
 from nope.cli.discovery import discovery_app
 from nope.cli.doctor import doctor_payload
+from nope.cli.email import email_app
 from nope.cli.inspection import ledger_app, release_app
 from nope.cli.model import model_app
+from nope.cli.pilot import pilot_app
 from nope.cli.safety import safety_app
 from nope.cli.shadow import shadow_app
 from nope.config.loader import ConfigurationLoadError, load_settings
@@ -26,9 +29,12 @@ app = typer.Typer(no_args_is_help=True, help="NoPe local campaign engine.")
 DEFAULT_REPORT_OUTPUT = Path("artifacts/report")
 DEFAULT_OFFLINE_OUTPUT = Path("artifacts/offline-run")
 app.add_typer(candidate_app, name="candidate")
+app.add_typer(campaign_app, name="campaign")
 app.add_typer(discovery_app, name="discovery")
+app.add_typer(email_app, name="email")
 app.add_typer(ledger_app, name="ledger")
 app.add_typer(model_app, name="model")
+app.add_typer(pilot_app, name="pilot")
 app.add_typer(release_app, name="release")
 app.add_typer(safety_app, name="safety")
 app.add_typer(shadow_app, name="shadow")
@@ -49,15 +55,14 @@ def run_campaign(
     mode: Annotated[RuntimeMode, typer.Option("--mode")] = RuntimeMode.OFFLINE_FIXTURE,
     output: Annotated[Path, typer.Option("--output")] = DEFAULT_OFFLINE_OUTPUT,
     database_url: Annotated[str | None, typer.Option("--database-url")] = None,
-    config: Annotated[
-        Path | None, typer.Option("--config", exists=True, dir_okay=False)
-    ] = None,
+    config: Annotated[Path | None, typer.Option("--config", exists=True, dir_okay=False)] = None,
 ) -> None:
-    """Run the executable offline proof; networked campaign modes remain locked."""
+    """Run the deterministic, network-blocked offline campaign proof."""
 
     if mode is not RuntimeMode.OFFLINE_FIXTURE:
         typer.echo(
-            "FAILED: only offline_fixture is enabled; shadow/pilot/live require later gates",
+            "FAILED: only offline_fixture is enabled in nope run; "
+            "use the separately guarded mode command",
             err=True,
         )
         raise typer.Exit(code=2)
@@ -107,9 +112,7 @@ def doctor(
     assert_no_paid_ai: Annotated[bool, typer.Option("--assert-no-paid-ai")] = False,
     assert_submit_disabled: Annotated[bool, typer.Option("--assert-submit-disabled")] = False,
     assert_schema_current: Annotated[bool, typer.Option("--assert-schema-current")] = False,
-    config: Annotated[
-        Path | None, typer.Option("--config", exists=True, dir_okay=False)
-    ] = None,
+    config: Annotated[Path | None, typer.Option("--config", exists=True, dir_okay=False)] = None,
     database_url: Annotated[str | None, typer.Option("--database-url")] = None,
 ) -> None:
     """Inspect resolved safety settings and fail when requested invariants do not hold."""
@@ -161,9 +164,11 @@ def report(
     # the explicit switch preserves the documented CLI without inventing a UI.
     _ = latest
     url = sa.engine.make_url(database_url)
-    if isinstance(url.database, str) and url.database not in {"", ":memory:"} and not Path(
-        url.database
-    ).exists():
+    if (
+        isinstance(url.database, str)
+        and url.database not in {"", ":memory:"}
+        and not Path(url.database).exists()
+    ):
         typer.echo("FAILED: configured database does not exist", err=True)
         raise typer.Exit(code=1)
     engine = create_sqlite_engine(database_url)
@@ -171,6 +176,4 @@ def report(
         generated = generate_reports(engine, output, generated_at=datetime.now(UTC))
     finally:
         engine.dispose()
-    typer.echo(
-        json.dumps({key: str(path) for key, path in generated.items()}, sort_keys=True)
-    )
+    typer.echo(json.dumps({key: str(path) for key, path in generated.items()}, sort_keys=True))

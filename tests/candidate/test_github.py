@@ -77,9 +77,7 @@ async def test_repository_ingestion_uses_gateway_and_marks_hypothesis_only() -> 
 
 @pytest.mark.asyncio
 async def test_repository_ingestion_rejects_non_allowlisted_repository_before_fetch() -> None:
-    gateway = FakeWebGateway(
-        final_url="https://github.com/example/fixture/blob/main/README.md"
-    )
+    gateway = FakeWebGateway(final_url="https://github.com/example/fixture/blob/main/README.md")
     ingestor = GitHubRepositoryIngestor(
         gateway,  # type: ignore[arg-type]
         allowlisted_repositories=frozenset(),
@@ -99,9 +97,7 @@ async def test_repository_ingestion_rejects_non_allowlisted_repository_before_fe
 
 @pytest.mark.asyncio
 async def test_repository_ingestion_revalidates_redirect_repository() -> None:
-    gateway = FakeWebGateway(
-        final_url="https://github.com/attacker/other/blob/main/README.md"
-    )
+    gateway = FakeWebGateway(final_url="https://github.com/attacker/other/blob/main/README.md")
     ingestor = GitHubRepositoryIngestor(
         gateway,  # type: ignore[arg-type]
         allowlisted_repositories=frozenset({"example/fixture"}),

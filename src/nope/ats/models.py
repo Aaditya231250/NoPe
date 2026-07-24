@@ -3,9 +3,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Literal
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 
 from nope.contracts.base import ContractModel, JsonPayload, Sha256
+from nope.contracts.enums import CaptchaState
 from nope.contracts.forms import FieldMapping, FormMap, PreparedApplicationPackage
 from nope.contracts.writing import ProposedResponse
 
@@ -47,6 +48,11 @@ class FormSnapshot(ContractModel):
     iframe_urls: tuple[str, ...] = ()
     submit_locator: str | None = None
     role_active: bool = True
+    captcha_state: CaptchaState | None = None
+    captcha_provider: str | None = None
+    captcha_visible: bool = False
+    captcha_token_present: bool = False
+    captcha_evidence: JsonPayload = Field(default_factory=dict)
 
 
 class FillBinding(ContractModel):
@@ -108,11 +114,24 @@ class FieldWriteResult(ContractModel):
 class SubmissionClickObservation(ContractModel):
     click_started: bool
     response_status: int | None = None
+    response_url: str | None = None
     provider_submission_id: str | None = None
     confirmation_text: str | None = None
     final_url: str | None = None
     response_body: str | None = None
     diagnostic: str | None = None
+    email_verification_required: bool = False
+    verification_present_before_click: bool = False
+    verification_segment_count: int = Field(default=0, ge=0)
+    verification_segments_populated: int = Field(default=0, ge=0)
+    verification_submit_enabled: bool | None = None
+    verification_error_text: str | None = None
+
+    @model_validator(mode="after")
+    def validate_verification_occupancy(self) -> SubmissionClickObservation:
+        if self.verification_segments_populated > self.verification_segment_count:
+            raise ValueError("populated verification segments cannot exceed segment count")
+        return self
 
 
 class FailureArtifact(ContractModel):

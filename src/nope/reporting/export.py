@@ -39,9 +39,7 @@ def _safe_failure_cluster(cluster: FailureCluster) -> dict[str, Any]:
         example["required_value"] = redacted_marker(
             example.get("required_value"), classification=evaluation_class
         )
-        example["detail"] = redacted_marker(
-            example.get("detail"), classification=evaluation_class
-        )
+        example["detail"] = redacted_marker(example.get("detail"), classification=evaluation_class)
         redacted_example = redact_mapping(example)
         if not isinstance(redacted_example, dict):
             raise TypeError("failure example redaction must preserve its mapping shape")
@@ -82,10 +80,10 @@ def _static_html(summary: dict[str, Any], clusters: list[dict[str, Any]]) -> str
 </head>
 <body>
   <h1>NoPe campaign report</h1>
-  <p>Generated: {html.escape(summary['generated_at'])}</p>
+  <p>Generated: {html.escape(summary["generated_at"])}</p>
   <p>Release SHA-256: <code>{html.escape(release_hash)}</code></p>
-  <p>Recorded model cost: ${html.escape(summary['model_cost_usd'])}</p>
-  <p>Submission receipts: {summary['submission_receipt_count']}</p>
+  <p>Recorded model cost: ${html.escape(summary["model_cost_usd"])}</p>
+  <p>Submission receipts: {summary["submission_receipt_count"]}</p>
   <h2>Application states</h2>
   <table><thead><tr><th>State</th><th>Count</th></tr></thead><tbody>{state_rows}</tbody></table>
   <h2>Failure clusters</h2>

@@ -136,4 +136,3 @@ def test_stage_and_tier_limits_are_projected_before_paid_call() -> None:
 
     assert stage_denied.reason_code is BudgetReasonCode.STAGE_BUDGET_EXCEEDED
     assert tier_denied.reason_code is BudgetReasonCode.TIER_APPLICATION_BUDGET_EXCEEDED
-

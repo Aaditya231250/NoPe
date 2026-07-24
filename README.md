@@ -1,72 +1,106 @@
-# NoPe V1.1
+# NoPe
 
-NoPe is a local, fail-closed job-application campaign engine. The current executable path is a
-complete deterministic offline campaign proof. Networked shadow, pilot, and live modes are locked.
+NoPe is a local, safety-gated job application engine for discovering, evaluating, preparing,
+and submitting applications through supported applicant-tracking systems (ATSs). It combines a
+deterministic state machine with typed model/web/submission gateways, a local SQLite ledger, and
+native Playwright browser automation.
 
-## Run the working offline path
+The project is candidate-specific by design. It prioritizes truthful answers, immutable resume
+use, explicit policy, exactly-once submission, and recoverable local evidence over raw volume.
 
-```bash
-uv sync --group dev
-uv run python -m nope doctor --assert-no-paid-ai --assert-submit-disabled
-uv run python -m nope run --mode offline_fixture --output artifacts/offline-run-1
+## Current status
+
+| Surface | Status |
+| --- | --- |
+| Offline fixture pipeline | Complete; covered by 601 deterministic offline tests |
+| Greenhouse | Live confirmations proven; currently the only production-mature submit path |
+| Ashby | Inventory and fill are mature; live submit is disabled after explicit anti-abuse denial |
+| Lever | Inventory and submit-disabled fill are proven; live submit remains disabled pending dynamic CAPTCHA handling |
+| Generic ATS | Read-only inventory; submission is forbidden |
+
+Live execution is never enabled by defaults or CI. Historical campaign evidence and private
+candidate inputs remain local and are excluded from version control.
+
+## Safety defaults
+
+```text
+APP_MODE=offline_fixture
+MODEL_PROVIDER=mock
+WEB_PROVIDER=fixture
+SUBMISSION_ENABLED=false
+EXTERNAL_NETWORK_ENABLED=false
 ```
 
-The output directory is intentionally never overwritten. Each run creates a migrated SQLite ledger,
-`offline-proof.json`, and redacted JSON/CSV/HTML reports. Use a new `--output` path for another run.
+Credentials alone cannot enable paid model calls, public browsing, or submission. Live-capable
+commands require explicit runtime acknowledgements and a validated release. Unknown required
+fields, interactive CAPTCHAs, logins, policy gaps, changed forms, or uncertain side effects fail
+closed. An uncertain submission is terminal and is never retried automatically.
 
-## Verify the repository
+## Quick start
+
+Requirements: Python 3.12+, [uv](https://docs.astral.sh/uv/), and Chromium for browser work.
 
 ```bash
+uv sync --frozen --group dev
+uv run playwright install chromium
+
+uv run nope doctor --assert-no-paid-ai --assert-submit-disabled
+uv run nope run --mode offline_fixture --output artifacts/offline-run-1
+```
+
+Every run uses a new output directory. The generated SQLite ledger, reports, screenshots, browser
+profiles, and diagnostics live under `artifacts/` and are intentionally ignored by Git.
+
+## Architecture
+
+```text
+Discovery -> parsing/deduplication -> eligibility -> research/ranking
+          -> grounded answers -> form inventory/fill -> policy gate
+          -> submission gateway -> tied confirmation or terminal outcome
+```
+
+The main boundaries are:
+
+- `src/nope/contracts/`: immutable Pydantic contracts and state enums;
+- `src/nope/providers/`: mock, fixture, Azure, web, mail, and submission providers;
+- `src/nope/browser/` and `src/nope/ats/`: browser lifecycle and ATS adapters;
+- `src/nope/runtime/`: offline, shadow, pilot, and resumable campaign orchestration;
+- `src/nope/persistence/`: SQLite/Alembic operational ledger;
+- `src/nope/security/`: network and capability guards;
+- `tests/`: deterministic unit, integration, architecture, and adversarial coverage.
+
+Model-backed work is bounded and structured. Models cannot grant authorization, change policy,
+enable network access, spend money, or submit forms on their own.
+
+## Private configuration
+
+Never commit resumes, candidate dossiers, OAuth files, API keys, browser profiles, databases, or
+live run manifests. Use ignored local files such as `config/candidate.local.yaml`; reusable public
+examples may use the `*.example.yaml` suffix. Secrets must be supplied through the environment or
+an ignored credential file, never source control.
+
+## Development gate
+
+```bash
+uv run ruff format --check .
 uv run ruff check .
-uv run mypy --strict src
+uv run mypy src
 uv run pytest -m offline
-uv run python -m nope doctor --assert-no-paid-ai --assert-submit-disabled
+uv run nope doctor --assert-no-paid-ai --assert-submit-disabled
 ```
 
-The offline run proves parsing, eligibility, fixture research, deterministic ranking, single-call
-grounded writing, exact failure retention, package hashing, ATS inventory/revalidation/fill, fake
-submission, durable receipt, terminal uncertain recovery, and redacted reports. Its proof counters
-must show zero paid model calls, external model/web/browser calls, real submission side effects,
-writing retries, and uncertain-submission retries.
+The offline suite removes Azure credentials, blocks public sockets, and proves zero paid-model,
+non-fixture web, and real-submission calls.
 
-## Safety boundary
+## Documentation
 
-The defaults are fixed to mock model, fixture web, no external network, and submission disabled.
-`nope run` currently refuses `shadow`, `pilot`, and `live`. Do not change those defaults to test
-the project. Candidate and release readiness must be completed first, followed by the separately
-authorized 20-form submit-disabled shadow gate and three attended pilot scenarios.
+- [PRD.md](PRD.md): product and safety contract
+- [PLAN.md](PLAN.md): architecture decisions and delivery history
+- [IMPLEMENTATION_REPORT.md](IMPLEMENTATION_REPORT.md): current implementation snapshot
+- [KNOWN_RISKS.md](KNOWN_RISKS.md): operational limitations
+- [docs/architecture/INTERFACE_FREEZE.md](docs/architecture/INTERFACE_FREEZE.md): shared interfaces
+- [CONTRIBUTING.md](CONTRIBUTING.md): development workflow
+- [SECURITY.md](SECURITY.md): credential and vulnerability handling
 
-## Explicit Azure model smoke
-
-The guarded Azure Responses transport can run one to six tiny structured probes without browsing
-or submitting an application. It requires the API key only in the process environment, the exact
-Azure deployment name, the submit-disabled shadow config, and a paid-call acknowledgement. Never
-put the key in YAML, source control, or a shell command argument.
-
-```bash
-export AZURE_OPENAI_API_KEY='set-this-locally'
-export AZURE_OPENAI_DEPLOYMENT_MINI='your-exact-gpt-5.4-mini-deployment'
-export AZURE_OPENAI_DEPLOYMENT_SOL='your-exact-gpt-5.6-sol-deployment'
-
-uv run nope model smoke \
-  --endpoint https://nope-rg-resource.services.ai.azure.com/openai/v1/responses \
-  --deployment "$AZURE_OPENAI_DEPLOYMENT_MINI" \
-  --config config/azure-smoke.local.yaml \
-  --concurrency 1 \
-  --reasoning-effort none \
-  --execute-paid-call
-
-uv run nope model smoke \
-  --endpoint https://nope-rg-resource.services.ai.azure.com/openai/v1/responses \
-  --deployment "$AZURE_OPENAI_DEPLOYMENT_SOL" \
-  --config config/azure-smoke.local.yaml \
-  --concurrency 6 \
-  --reasoning-effort medium \
-  --execute-paid-call
-```
-
-These are provider checks, not application runs. Azure token pricing must be configured before a
-campaign so budget accounting is not treated as zero-cost.
-
-See [PLAN.md](PLAN.md), [IMPLEMENTATION_REPORT.md](IMPLEMENTATION_REPORT.md), and
-[KNOWN_RISKS.md](KNOWN_RISKS.md).
+NoPe does not automate LinkedIn, solve or bypass CAPTCHAs, fabricate candidate facts, rotate
+identities, or retry uncertain submissions.

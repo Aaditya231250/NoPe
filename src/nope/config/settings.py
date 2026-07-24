@@ -37,6 +37,32 @@ class CandidateSettings(SettingsModel):
     linkedin_url: str = ""
     github_url: str = ""
     portfolio_url: str = ""
+    grade_point_average: Decimal | None = Field(default=None, ge=0)
+    grade_point_scale: Decimal | None = Field(default=None, gt=0)
+    university: str = ""
+    undergraduate_degree: str = ""
+    undergraduate_degree_category: str = ""
+    academic_discipline: str = ""
+    preferred_technical_area: str = ""
+    verified_context_path: str = ""
+    verified_context_sha256: str = ""
+    share_personal_projects: bool = False
+    current_offers_summary: str = ""
+    spoken_languages: tuple[str, ...] = ()
+    internship_hours_per_week: int | None = Field(default=None, ge=1, le=168)
+    internship_availability_text: str = ""
+
+    @model_validator(mode="after")
+    def grade_point_pair_is_bounded(self) -> Self:
+        if (self.grade_point_average is None) != (self.grade_point_scale is None):
+            raise ValueError("grade point average and scale must be configured together")
+        if (
+            self.grade_point_average is not None
+            and self.grade_point_scale is not None
+            and self.grade_point_average > self.grade_point_scale
+        ):
+            raise ValueError("grade point average cannot exceed its scale")
+        return self
 
 
 class AuthorizationSettings(SettingsModel):
@@ -77,6 +103,7 @@ class ApplicationSettings(SettingsModel):
     skip_if_legal_attestation_unknown: bool = True
     skip_if_sensitive_policy_missing: bool = True
     generic_ats_submission_enabled: bool = False
+    accept_recruiting_privacy_terms: bool = False
 
     @model_validator(mode="after")
     def generic_submission_stays_disabled(self) -> Self:
@@ -88,11 +115,15 @@ class ApplicationSettings(SettingsModel):
 class SalarySettings(SettingsModel):
     free_text_policy: str = "market_competitive"
     numeric_policy_by_country: dict[str, Decimal] = Field(default_factory=dict)
+    internship_stipend_monthly_by_country: dict[str, Decimal] = Field(default_factory=dict)
 
 
 class DemographicSettings(SettingsModel):
     default: str = "prefer_not_to_say"
     race_ethnicity: str | None = None
+    gender_identity: str | None = None
+    has_disability: bool | None = None
+    is_veteran: bool | None = None
     answer_race_ethnicity_when_exact_option_available: bool = False
     answer_only_when_option_available: bool = True
 
@@ -225,6 +256,33 @@ class NetworkSettings(SettingsModel):
     deny_unapproved_redirects: bool = True
 
 
+class EmailVerificationSettings(SettingsModel):
+    enabled: bool = False
+    provider: str = "disabled"
+    oauth_scope: str = "https://www.googleapis.com/auth/gmail.readonly"
+    poll_interval_seconds: int = Field(default=3, ge=2, le=30)
+    timeout_seconds: int = Field(default=90, ge=10, le=300)
+    allowed_senders: tuple[str, ...] = (
+        "no-reply@greenhouse.io",
+        "no-reply@us.greenhouse-mail.io",
+        "no-reply@eu.greenhouse-mail.io",
+        "no-reply@anz.greenhouse.io",
+    )
+    code_storage: str = "memory_only"
+    redact_codes_in_logs: bool = True
+    manual_fallback: bool = True
+
+    @model_validator(mode="after")
+    def enforce_narrow_readonly_policy(self) -> Self:
+        if self.enabled and self.provider != "gmail":
+            raise ValueError("email verification only supports the Gmail provider")
+        if self.oauth_scope != "https://www.googleapis.com/auth/gmail.readonly":
+            raise ValueError("email verification requires Gmail readonly scope")
+        if self.code_storage != "memory_only" or not self.redact_codes_in_logs:
+            raise ValueError("verification codes must remain memory-only and redacted")
+        return self
+
+
 class NoPeSettings(SettingsModel):
     """Validated configuration; omitted safety controls always remain fail-closed."""
 
@@ -248,6 +306,7 @@ class NoPeSettings(SettingsModel):
     throughput_guard: ThroughputGuardSettings | None = None
     tier_budgets: dict[str, TierBudget] = Field(default_factory=dict)
     network: NetworkSettings = Field(default_factory=NetworkSettings)
+    email_verification: EmailVerificationSettings = Field(default_factory=EmailVerificationSettings)
 
     def safety(self) -> ResolvedSafetySettings:
         return ResolvedSafetySettings(

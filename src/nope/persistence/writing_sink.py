@@ -35,8 +35,7 @@ class SqliteWritingAuditSink:
                 "answer evaluations must share one application and evaluator version"
             )
         if any(
-            evaluation.subject_kind != "response"
-            or evaluation.subject_id != answer.response_id
+            evaluation.subject_kind != "response" or evaluation.subject_id != answer.response_id
             for evaluation in evaluations
         ):
             raise LedgerIntegrityError(

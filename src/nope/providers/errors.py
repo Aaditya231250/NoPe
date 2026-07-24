@@ -27,4 +27,3 @@ class ProviderTimeoutError(GatewayError):
 
 class FixtureNotFoundError(GatewayError):
     """Raised when an offline request has no deterministic fixture."""
-

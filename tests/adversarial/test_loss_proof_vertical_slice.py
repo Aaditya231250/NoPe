@@ -61,8 +61,7 @@ async def test_rejected_exact_artifacts_and_uncertain_attempt_survive_full_pipel
     assert any(evaluation.passed is False for evaluation in evaluations)
     assert all(evaluation.subject_id == rejected_response.response_id for evaluation in evaluations)
     assert any(
-        evaluation.observed_value
-        and "I led a global launch." in str(evaluation.observed_value)
+        evaluation.observed_value and "I led a global launch." in str(evaluation.observed_value)
         for evaluation in evaluations
     )
     assert uncertain.outcome == "uncertain"

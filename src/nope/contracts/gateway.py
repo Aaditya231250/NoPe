@@ -6,7 +6,7 @@ from typing import Literal, TypeVar
 from pydantic import AwareDatetime, BaseModel, Field
 
 from nope.contracts.base import ContractModel, NonNegativeInt, Sha256
-from nope.contracts.enums import ATSKind
+from nope.contracts.enums import ATSKind, CaptchaState
 from nope.contracts.forms import FieldAttemptBundle, FormMap
 from nope.contracts.runtime import RuntimeCapabilities
 
@@ -105,6 +105,10 @@ class OpenFormResult(ContractModel):
     role_active: bool
     login_required: bool
     captcha_detected: bool
+    captcha_state: CaptchaState = CaptchaState.NONE
+    captcha_provider: str | None = None
+    captcha_visible: bool = False
+    captcha_token_present: bool = False
     form_signature: Sha256
 
 

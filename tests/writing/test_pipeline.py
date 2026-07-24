@@ -54,8 +54,7 @@ async def test_accepted_draft_is_persisted_before_all_passing_evaluations() -> N
     assert len(outcome.evaluations) == 7
     assert all(evaluation.passed for evaluation in outcome.evaluations)
     assert all(
-        evaluation.subject_id == outcome.response.response_id
-        for evaluation in outcome.evaluations
+        evaluation.subject_id == outcome.response.response_id for evaluation in outcome.evaluations
     )
     assert gateway.counters.snapshot().requests == 1
     assert outcome.model_calls == 1
@@ -126,9 +125,7 @@ async def test_unverifiable_candidate_fact_is_stored_then_rejected() -> None:
     assert outcome.response.value == failed_text
     assert outcome.response.candidate_fact_ids == ("fact-unverified",)
     assert rejection.passed is False
-    assert rejection.observed_value == {
-        "unverified_fact_or_evidence_ids": ["fact-unverified"]
-    }
+    assert rejection.observed_value == {"unverified_fact_or_evidence_ids": ["fact-unverified"]}
     assert outcome.answer.decision is AnswerDecision.SKIP_APPLICATION
 
 

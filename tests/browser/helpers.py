@@ -55,6 +55,7 @@ class FakeSession(BrowserSession):
         self._click_error = click_error
         self.navigations: list[str] = []
         self.writes: list[tuple[str, object, str | None]] = []
+        self.prepare_submission_count = 0
         self.click_count = 0
         self.closed = False
 
@@ -88,6 +89,9 @@ class FakeSession(BrowserSession):
         if self._write_results:
             return self._write_results.pop(0)
         return FieldWriteResult(accepted=True)
+
+    async def prepare_submission(self) -> None:
+        self.prepare_submission_count += 1
 
     async def click_submit(self) -> SubmissionClickObservation:
         self.click_count += 1
@@ -202,13 +206,13 @@ def plan_for(
         value = cast(
             JsonPayload,
             {
-            "email": "candidate@example.test",
-            "first_name": "Alex",
-            "last_name": "Jain",
-            "work_authorization": "Yes",
-            "sponsorship": "Yes",
-            "demographic_race": "Asian",
-            "resume": str(upload_path) if upload_path else "/fixture/resume.pdf",
+                "email": "candidate@example.test",
+                "first_name": "Alex",
+                "last_name": "Jain",
+                "work_authorization": "Yes",
+                "sponsorship": "Yes",
+                "demographic_race": "Asian",
+                "resume": str(upload_path) if upload_path else "/fixture/resume.pdf",
             }.get(mapping.semantic_key, "fixture answer"),
         )
         response = ProposedResponse(

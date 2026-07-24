@@ -1,2 +1,1 @@
 """ATS execution adapter tests."""
-

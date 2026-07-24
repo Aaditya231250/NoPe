@@ -30,4 +30,3 @@ class ATSAdapterRegistry:
         if adapter is None or not adapter.recognizes(snapshot):
             return self._by_kind[ATSKind.GENERIC]
         return adapter
-

@@ -43,12 +43,10 @@ def _shingle_similarity(left: str, right: str, *, size: int = 3) -> float:
     if len(left_tokens) < size or len(right_tokens) < size:
         return 1.0 if left_tokens == right_tokens and left_tokens else 0.0
     left_shingles = {
-        tuple(left_tokens[index : index + size])
-        for index in range(len(left_tokens) - size + 1)
+        tuple(left_tokens[index : index + size]) for index in range(len(left_tokens) - size + 1)
     }
     right_shingles = {
-        tuple(right_tokens[index : index + size])
-        for index in range(len(right_tokens) - size + 1)
+        tuple(right_tokens[index : index + size]) for index in range(len(right_tokens) - size + 1)
     }
     union = left_shingles | right_shingles
     return len(left_shingles & right_shingles) / len(union) if union else 0.0

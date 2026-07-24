@@ -65,8 +65,7 @@ def assess_project_interview(interview: ProjectInterview) -> ProjectInterviewAss
     unresolved = tuple(
         field
         for field, response in by_field.items()
-        if not response.answer.strip()
-        or response.status is not VerificationStatus.UNVERIFIED_INPUT
+        if not response.answer.strip() or response.status is not VerificationStatus.UNVERIFIED_INPUT
     )
     return ProjectInterviewAssessment(
         project_id=interview.project_id,

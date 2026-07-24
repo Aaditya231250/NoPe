@@ -40,9 +40,7 @@ class VoiceCritic:
             previous_answers=previous_answers,
         )
         boilerplate = tuple(
-            phrase
-            for phrase in _COVER_LETTER_BOILERPLATE
-            if phrase in answer.casefold()
+            phrase for phrase in _COVER_LETTER_BOILERPLATE if phrase in answer.casefold()
         )
         penalty = sum(_FINDING_PENALTIES.get(item.rule_id, 0.10) for item in report.findings)
         penalty += 0.50 * len(boilerplate)

@@ -112,7 +112,10 @@ class PinnedHttpsJsonClient:
             if len(response_bytes) > self._maximum_response_bytes:
                 raise AzureTransportFailure("Azure response exceeded the configured byte limit")
             if response.status != 200:
-                raise AzureTransportFailure(f"Azure response returned HTTP {response.status}")
+                raise AzureTransportFailure(
+                    f"Azure response returned HTTP {response.status}: "
+                    f"{_sanitized_error_detail(response_bytes)}"
+                )
             try:
                 payload = json.loads(response_bytes)
             except (UnicodeDecodeError, json.JSONDecodeError) as error:
@@ -130,6 +133,24 @@ class PinnedHttpsJsonClient:
             if raw_socket is not None:
                 raw_socket.close()
             connection.close()
+
+
+def _sanitized_error_detail(response_bytes: bytes) -> str:
+    """Return only provider error metadata, never echoed request or secret data."""
+
+    try:
+        payload = json.loads(response_bytes)
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return "non-JSON provider error"
+    if not isinstance(payload, dict) or not isinstance(payload.get("error"), dict):
+        return "unstructured provider error"
+    error = payload["error"]
+    parts = [
+        str(error.get(key, "")).replace("\n", " ")[:1_000]
+        for key in ("code", "param", "message")
+        if error.get(key)
+    ]
+    return " | ".join(parts) or "provider error without metadata"
 
 
 class AzureResponsesTransport:
@@ -174,9 +195,7 @@ class AzureResponsesTransport:
             raise AzureTransportFailure("Azure deployment must not be empty")
         if api_version not in {"", "v1"}:
             raise AzureTransportFailure("Azure Responses API supports only the v1 API surface")
-        if not urlsplit(endpoint_url).path.rstrip("/").lower().endswith(
-            "/openai/v1/responses"
-        ):
+        if not urlsplit(endpoint_url).path.rstrip("/").lower().endswith("/openai/v1/responses"):
             raise AzureTransportFailure("Azure endpoint must target /openai/v1/responses")
 
         request_body: dict[str, object] = {
@@ -206,6 +225,7 @@ class AzureResponsesTransport:
                 f"Azure response returned unexpected HTTP {response.status_code}"
             )
         payload = _require_mapping(response.payload)
+        _require_complete_response(payload)
         output_text = _extract_output_text(payload)
         try:
             structured_payload = json.loads(output_text)
@@ -216,8 +236,64 @@ class AzureResponsesTransport:
         input_tokens = _non_negative_int(usage.get("input_tokens", 0), "input_tokens")
         output_tokens = _non_negative_int(usage.get("output_tokens", 0), "output_tokens")
         estimated_cost = (
-            Decimal(input_tokens) * self._input_cost
-            + Decimal(output_tokens) * self._output_cost
+            Decimal(input_tokens) * self._input_cost + Decimal(output_tokens) * self._output_cost
+        ) / Decimal(1_000_000)
+        return AzureTransportResponse(
+            payload=structured_payload,
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+            estimated_cost_usd=estimated_cost,
+            peer_ip=response.peer_ip,
+        )
+
+    async def complete_web_search(
+        self,
+        *,
+        endpoint_url: str,
+        deployment: str,
+        api_version: str,
+        prompt: str,
+        response_schema: dict[str, object],
+        admitted_ips: frozenset[str],
+    ) -> AzureTransportResponse:
+        if api_version not in {"", "v1"} or not endpoint_url.rstrip("/").lower().endswith(
+            "/openai/v1/responses"
+        ):
+            raise AzureTransportFailure("Azure web search requires the v1 Responses endpoint")
+        request_body: dict[str, object] = {
+            "model": deployment,
+            "input": prompt,
+            "tools": [{"type": "web_search"}],
+            "tool_choice": "required",
+            "max_output_tokens": self._maximum_output_tokens,
+            "store": False,
+            "text": {
+                "format": {
+                    "type": "json_schema",
+                    "name": "nope_web_search",
+                    "strict": True,
+                    "schema": response_schema,
+                }
+            },
+        }
+        response = await asyncio.to_thread(
+            self._client.post,
+            url=endpoint_url,
+            api_key=self._api_key,
+            body=request_body,
+            admitted_ips=admitted_ips,
+        )
+        payload = _require_mapping(response.payload)
+        output_text = _extract_output_text(payload)
+        try:
+            structured_payload = json.loads(output_text)
+        except json.JSONDecodeError as error:
+            raise AzureTransportFailure("Azure web search output was not valid JSON") from error
+        usage = _require_mapping(payload.get("usage", {}))
+        input_tokens = _non_negative_int(usage.get("input_tokens", 0), "input_tokens")
+        output_tokens = _non_negative_int(usage.get("output_tokens", 0), "output_tokens")
+        estimated_cost = (
+            Decimal(input_tokens) * self._input_cost + Decimal(output_tokens) * self._output_cost
         ) / Decimal(1_000_000)
         return AzureTransportResponse(
             payload=structured_payload,
@@ -232,6 +308,15 @@ def _require_mapping(value: object) -> dict[str, object]:
     if not isinstance(value, dict) or not all(isinstance(key, str) for key in value):
         raise AzureTransportFailure("Azure response JSON has an invalid shape")
     return cast(dict[str, object], value)
+
+
+def _require_complete_response(payload: dict[str, object]) -> None:
+    if payload.get("status") != "incomplete":
+        return
+    details = payload.get("incomplete_details")
+    reason = details.get("reason") if isinstance(details, dict) else None
+    safe_reason = str(reason)[:200] if reason else "unknown"
+    raise AzureTransportFailure(f"Azure response was incomplete: {safe_reason}")
 
 
 def _extract_output_text(payload: dict[str, object]) -> str:

@@ -81,15 +81,11 @@ def test_v1_schema_has_no_retry_or_remediation_backdoor(tmp_path: Path) -> None:
     config.set_main_option("sqlalchemy.url", f"sqlite:///{database_path}")
     command.upgrade(config, "head")
 
-    table_names = set(
-        sa.inspect(sa.create_engine(f"sqlite:///{database_path}")).get_table_names()
-    )
+    table_names = set(sa.inspect(sa.create_engine(f"sqlite:///{database_path}")).get_table_names())
     forbidden_fragments = ("remediation", "replay", "retry", "policy_patch")
 
     assert not any(
-        fragment in table_name
-        for table_name in table_names
-        for fragment in forbidden_fragments
+        fragment in table_name for table_name in table_names for fragment in forbidden_fragments
     )
 
 

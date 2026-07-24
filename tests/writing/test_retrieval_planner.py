@@ -21,9 +21,7 @@ pytestmark = pytest.mark.offline
 def test_retrieval_excludes_unverified_low_confidence_and_disallowed_facts() -> None:
     question = writing_question()
     classification = QuestionClassifier().classify(question)
-    low_confidence = verified_fact().model_copy(
-        update={"fact_id": "fact-low", "confidence": 0.89}
-    )
+    low_confidence = verified_fact().model_copy(update={"fact_id": "fact-low", "confidence": 0.89})
     disallowed = verified_fact().model_copy(
         update={"fact_id": "fact-calibration", "allowed_uses": frozenset({"calibration"})}
     )
@@ -37,9 +35,7 @@ def test_retrieval_excludes_unverified_low_confidence_and_disallowed_facts() -> 
     )
 
     assert tuple(fact.fact_id for fact in bundle.candidate_facts) == ("fact-queue",)
-    assert tuple(item.evidence_id for item in bundle.company_evidence) == (
-        "company-evidence-1",
-    )
+    assert tuple(item.evidence_id for item in bundle.company_evidence) == ("company-evidence-1",)
 
 
 def test_retrieval_never_places_sensitive_policy_facts_in_a_prose_prompt() -> None:
@@ -93,10 +89,6 @@ def test_planner_is_deterministic_and_exposes_only_exact_allowed_phrasings() -> 
     )
 
     assert first == second
-    assert first.allowed_candidate_phrasings == (
-        "I built a deterministic queue processor.",
-    )
-    assert first.allowed_company_phrasings == (
-        "Acme builds reliable storage systems.",
-    )
+    assert first.allowed_candidate_phrasings == ("I built a deterministic queue processor.",)
+    assert first.allowed_company_phrasings == ("Acme builds reliable storage systems.",)
     assert len(first.evidence_sha256) == 64

@@ -11,4 +11,3 @@ class GenericAdapter(ATSAdapter):
 
     def recognizes(self, snapshot: FormSnapshot) -> bool:
         return True
-

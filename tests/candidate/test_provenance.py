@@ -54,9 +54,9 @@ def test_fact_proposal_links_exact_answer_but_remains_unverified() -> None:
         _proposal(),
     )
 
-    assert evidence.content_sha256 == hashlib.sha256(
-        b"I built a deterministic fixture."
-    ).hexdigest()
+    assert (
+        evidence.content_sha256 == hashlib.sha256(b"I built a deterministic fixture.").hexdigest()
+    )
     assert "truth remains unverified" in evidence.supports
     assert fact.source_refs == (evidence.evidence_id,)
     assert fact.verified is False

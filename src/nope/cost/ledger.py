@@ -96,9 +96,7 @@ class AtomicCostLedger:
     def reserve(self, reservation: CostReservation) -> BudgetAdmission:
         with self._lock:
             if reservation.reservation_id in self._reservations:
-                raise CostLedgerError(
-                    f"duplicate reservation_id: {reservation.reservation_id}"
-                )
+                raise CostLedgerError(f"duplicate reservation_id: {reservation.reservation_id}")
             snapshot = budget_snapshot(self._ledger, tuple(self._reservations.values()))
             admission = admit_budget(
                 BudgetRequest(

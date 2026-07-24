@@ -4,6 +4,7 @@ import pytest
 from typer.testing import CliRunner
 
 from nope.cli.app import app
+from nope.cli.shadow import _price
 
 runner = CliRunner()
 pytestmark = pytest.mark.offline
@@ -51,3 +52,9 @@ jobs:
     assert result.exit_code == 2
     assert "explicit --execute-paid-calls" in result.stderr
     assert not (tmp_path / "output").exists()
+
+
+@pytest.mark.parametrize("value", ["0", "-1", "NaN", "Infinity"])
+def test_shadow_rejects_non_positive_or_non_finite_model_prices(value: str) -> None:
+    with pytest.raises(ValueError, match="finite and positive"):
+        _price(value)

@@ -137,9 +137,7 @@ def test_dossier_hash_is_content_deterministic_and_freeze_requires_confirmation(
     builder = DossierBuilder()
     fact = _fact()
     evidence = _evidence()
-    card, provenance = builder.build_project_card(
-        _project_draft(), facts={fact.fact_id: fact}
-    )
+    card, provenance = builder.build_project_card(_project_draft(), facts={fact.fact_id: fact})
     instant = datetime(2026, 7, 22, tzinfo=UTC)
     arguments = {
         "candidate_release_id": "candidate-v1",

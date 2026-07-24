@@ -19,4 +19,3 @@ __all__ = [
     "append_entry",
     "budget_snapshot",
 ]
-

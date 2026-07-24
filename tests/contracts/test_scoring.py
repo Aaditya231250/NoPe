@@ -43,4 +43,3 @@ def test_weighted_total_is_validated() -> None:
 def test_mismatched_total_is_rejected() -> None:
     with pytest.raises(ValidationError, match="does not match weighted total"):
         make_score(0.7)
-

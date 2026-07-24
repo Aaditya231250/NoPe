@@ -35,9 +35,7 @@ def propose_fact_from_questionnaire(
     """Link an explicit claim proposal to exact input while keeping it unverified."""
 
     answers = tuple(
-        answer
-        for answer in questionnaire.answers
-        if answer.question_id == proposal.question_id
+        answer for answer in questionnaire.answers if answer.question_id == proposal.question_id
     )
     if len(answers) != 1:
         raise FactProposalError(
@@ -48,9 +46,7 @@ def propose_fact_from_questionnaire(
         raise FactProposalError(
             f"question {proposal.question_id} is unresolved and cannot support a fact proposal"
         )
-    evidence_id = (
-        f"questionnaire:{questionnaire.source_sha256[:12]}:q{proposal.question_id}"
-    )
+    evidence_id = f"questionnaire:{questionnaire.source_sha256[:12]}:q{proposal.question_id}"
     evidence = SourceEvidence(
         evidence_id=evidence_id,
         source_kind="candidate_questionnaire_input",

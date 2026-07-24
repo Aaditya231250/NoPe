@@ -91,9 +91,7 @@ class ConsistencyCritic:
             evidence_id for claim in draft.claims for evidence_id in claim.company_evidence_ids
         }
         unexpected_fact_ids = sorted(claimed_fact_ids.difference(planned_fact_ids))
-        unexpected_evidence_ids = sorted(
-            claimed_evidence_ids.difference(planned_evidence_ids)
-        )
+        unexpected_evidence_ids = sorted(claimed_evidence_ids.difference(planned_evidence_ids))
         intent_matches = draft.intent == plan.intent
         company_matches = not (
             plan.category is QuestionCategory.COMPANY_SPECIFIC
@@ -134,9 +132,7 @@ class ConsistencyCritic:
                     "unexpected_company_evidence_ids": cast(
                         list[JsonValue], unexpected_evidence_ids
                     ),
-                    "missing_required_claim_types": [
-                        item.value for item in missing_claim_types
-                    ],
+                    "missing_required_claim_types": [item.value for item in missing_claim_types],
                 },
                 required_value={
                     "intent_matches": True,
@@ -191,8 +187,7 @@ class RelevanceCritic:
         intent_matches = draft.intent == plan.intent
         keyword_overlap = bool(answer_tokens.intersection(question_tokens))
         company_mentioned = bool(
-            question.company_name
-            and question.company_name.casefold() in draft.answer.casefold()
+            question.company_name and question.company_name.casefold() in draft.answer.casefold()
         )
         score = min(
             1.0,

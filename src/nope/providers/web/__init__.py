@@ -1,3 +1,4 @@
+from nope.providers.web.azure_grounded import AzureGroundedWebGateway
 from nope.providers.web.fixture import (
     FixtureFetch,
     FixtureSearch,
@@ -15,6 +16,7 @@ from nope.providers.web.guarded import (
 )
 
 __all__ = [
+    "AzureGroundedWebGateway",
     "FixtureFetch",
     "FixtureSearch",
     "FixtureWebGateway",

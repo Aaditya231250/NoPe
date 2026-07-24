@@ -17,4 +17,3 @@ class SubmissionTransportError(RuntimeError):
 class ConfirmationNotFound(BrowserSafetyError):
     def __init__(self) -> None:
         super().__init__("CONFIRMATION_NOT_FOUND", "no tied confirmation evidence was found")
-

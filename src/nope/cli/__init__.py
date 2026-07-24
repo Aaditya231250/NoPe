@@ -1,2 +1,1 @@
 """Typer entry points."""
-

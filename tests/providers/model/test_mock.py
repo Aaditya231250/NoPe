@@ -90,9 +90,7 @@ async def test_json_array_populates_strict_tuple_contract() -> None:
 
 @pytest.mark.asyncio
 async def test_malformed_model_output_is_a_typed_failure() -> None:
-    gateway = MockModelGateway(
-        {"call-1": {"answer": "missing confidence", "invented": True}}
-    )
+    gateway = MockModelGateway({"call-1": {"answer": "missing confidence", "invented": True}})
 
     with pytest.raises(ModelOutputValidationError, match="2 validation error"):
         await gateway.generate_structured(request(), ExampleOutput)

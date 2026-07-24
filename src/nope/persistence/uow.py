@@ -43,4 +43,3 @@ class UnitOfWork:
             self._connection = None
             self._transaction = None
             self.ledger = None
-

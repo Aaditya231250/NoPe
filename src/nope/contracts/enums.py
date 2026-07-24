@@ -23,6 +23,21 @@ class ATSKind(StrEnum):
     UNKNOWN = "unknown"
 
 
+class CaptchaState(StrEnum):
+    NONE = "none"
+    PASSIVE_PRESENT = "passive_present"
+    TOKEN_READY = "token_ready"
+    INTERACTIVE_REQUIRED = "interactive_required"
+    VERIFICATION_FAILED = "verification_failed"
+
+    @property
+    def blocking(self) -> bool:
+        return self in {
+            CaptchaState.INTERACTIVE_REQUIRED,
+            CaptchaState.VERIFICATION_FAILED,
+        }
+
+
 class EligibilityOutcome(StrEnum):
     REJECT_HARD = "reject_hard"
     REJECT_LOW_VALUE = "reject_low_value"
@@ -64,6 +79,7 @@ class SubmissionOutcome(StrEnum):
     FAILED_BEFORE_SIDE_EFFECT = "failed_before_side_effect"
     UNCERTAIN = "uncertain"
     DENIED = "denied"
+    EMAIL_VERIFICATION_REQUIRED = "email_verification_required"
 
 
 class GuardrailClass(StrEnum):
@@ -128,6 +144,14 @@ class ApplicationState(StrEnum):
     FORM_FILLED = "form_filled"
     POLICY_VALIDATED = "policy_validated"
     SUBMITTING = "submitting"
+    VERIFICATION_REQUESTED = "verification_requested"
+    EMAIL_VERIFICATION_REQUIRED = "email_verification_required"
+    EMAIL_CODE_WAITING = "email_code_waiting"
+    EMAIL_CODE_RECEIVED = "email_code_received"
+    EMAIL_CODE_ENTERED = "email_code_entered"
+    EMAIL_VERIFICATION_READY = "email_verification_ready"
+    EMAIL_VERIFICATION_FAILED = "email_verification_failed"
+    FINAL_SUBMITTING = "final_submitting"
     SUBMITTED = "submitted"
     CONFIRMATION_CAPTURED = "confirmation_captured"
     REJECTED_HARD = "rejected_hard"

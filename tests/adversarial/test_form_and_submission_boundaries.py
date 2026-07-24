@@ -66,11 +66,7 @@ async def test_package_and_form_hash_drift_both_halt_before_first_write() -> Non
     observed = snapshot(ATSKind.ASHBY)
     plan = plan_for(AshbyAdapter(), observed)
     tampered = plan.model_copy(
-        update={
-            "package": plan.package.model_copy(
-                update={"selected_answer_ids": ("not-frozen",)}
-            )
-        }
+        update={"package": plan.package.model_copy(update={"selected_answer_ids": ("not-frozen",)})}
     )
     with pytest.raises(ValueError, match="self-hash"):
         InMemoryFrozenPackageStore((tampered,))
@@ -171,7 +167,7 @@ async def test_new_sensitive_or_legal_question_is_retained_exactly_without_guess
             ATSKind.ASHBY,
             AshbyAdapter(),
             snapshot(ATSKind.ASHBY, page_text="Verify you are human"),
-            "CAPTCHA_DETECTED",
+            "CAPTCHA_INTERACTIVE_REQUIRED",
         ),
         (
             ATSKind.ASHBY,
@@ -265,9 +261,7 @@ async def test_uncertain_submission_is_terminal_replay_safe_and_stops_scheduler(
     first = await gateway.submit(command)
     replay = await gateway.submit(command)
     with pytest.raises(BrowserSafetyError) as caught:
-        await gateway.submit(
-            submission_command(attempt_id="different-attempt")
-        )
+        await gateway.submit(submission_command(attempt_id="different-attempt"))
 
     assert first == replay
     assert first.outcome is SubmissionOutcome.UNCERTAIN

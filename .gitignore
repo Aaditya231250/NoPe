@@ -1,19 +1,36 @@
 .DS_Store
+.idea/
+.vscode/
 .venv/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
 __pycache__/
 *.py[cod]
 *.egg-info/
+*.log
 build/
 dist/
+
+# Environment files may contain provider credentials.
+.env
+.env.*
+!.env.example
 
 # Local candidate data and immutable release inputs.
 NoPe_Candidate_Calibration_Completed_v2.md
 config/autonomy.yaml
 config/*.local.yaml
+config/*.local.json
 candidate_sources/private/
+config/oauth/
+*gmail-token*.json
+*client-secret*.json
+credentials*.json
+token*.json
 *.pdf
 
 # Runtime state and browser artifacts.

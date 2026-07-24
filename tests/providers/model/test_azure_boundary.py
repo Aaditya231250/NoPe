@@ -131,12 +131,8 @@ async def test_injected_transport_is_validated_cached_and_counted() -> None:
     transport = SuccessTransport()
     model_gateway = gateway(transport)
 
-    first = await model_gateway.generate_structured(
-        request(shadow_capabilities()), Output
-    )
-    second = await model_gateway.generate_structured(
-        request(shadow_capabilities()), Output
-    )
+    first = await model_gateway.generate_structured(request(shadow_capabilities()), Output)
+    second = await model_gateway.generate_structured(request(shadow_capabilities()), Output)
 
     assert first.data.value == "ok"
     assert second.cached is True
@@ -163,4 +159,3 @@ async def test_injected_transport_timeout_is_bounded_and_typed() -> None:
     with pytest.raises(ProviderTimeoutError):
         await model_gateway.generate_structured(request(shadow_capabilities()), Output)
     assert model_gateway.counters.snapshot().failures == 1
-

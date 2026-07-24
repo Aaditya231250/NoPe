@@ -50,9 +50,7 @@ def smoke_model(
     ],
     concurrency: Annotated[int, typer.Option("--concurrency", min=1, max=6)] = 1,
     reasoning_effort: Annotated[str, typer.Option("--reasoning-effort")] = "none",
-    input_cost_per_million_usd: Annotated[
-        str, typer.Option("--input-cost-per-million-usd")
-    ] = "0",
+    input_cost_per_million_usd: Annotated[str, typer.Option("--input-cost-per-million-usd")] = "0",
     output_cost_per_million_usd: Annotated[
         str, typer.Option("--output-cost-per-million-usd")
     ] = "0",
@@ -143,9 +141,7 @@ def smoke_model(
             "elapsed_ms": elapsed_ms,
             "external_calls": gateway.counters.snapshot().external_calls,
             "paid_calls": gateway.counters.snapshot().paid_calls,
-            "pricing_configured": bool(
-                input_price or output_price
-            ),
+            "pricing_configured": bool(input_price or output_price),
             "probe_count": len(results),
             "submission_enabled": False,
             "total_estimated_cost_usd": str(total_cost),

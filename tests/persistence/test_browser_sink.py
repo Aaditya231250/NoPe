@@ -129,21 +129,21 @@ async def test_sink_commits_exact_browser_failure_in_loss_proof_order(
     _seed_browser_run(seeded_ledger_engine, application_factory)
     sink = SqliteBrowserFailureSink(seeded_ledger_engine)
 
-    await sink.record_question_response_then_evaluation(
-        _question(), _response(), _evaluation()
-    )
+    await sink.record_question_response_then_evaluation(_question(), _response(), _evaluation())
     await sink.record_fill_attempt(_fill_attempt())
     await sink.record_fill_attempt(_fill_attempt())
 
     with seeded_ledger_engine.connect() as connection:
-        stored_response = connection.execute(
-            sa.select(application_responses).where(
-                application_responses.c.response_id == "browser-response-1"
+        stored_response = (
+            connection.execute(
+                sa.select(application_responses).where(
+                    application_responses.c.response_id == "browser-response-1"
+                )
             )
-        ).mappings().one()
-        stored_evaluation = connection.execute(
-            sa.select(guardrail_evaluations)
-        ).mappings().one()
+            .mappings()
+            .one()
+        )
+        stored_evaluation = connection.execute(sa.select(guardrail_evaluations)).mappings().one()
         stored_run = connection.execute(sa.select(browser_runs)).mappings().one()
 
     assert stored_response["value"] == {
@@ -162,9 +162,7 @@ async def test_evaluation_collision_cannot_erase_newly_committed_response(
 ) -> None:
     _seed_browser_run(seeded_ledger_engine, application_factory)
     sink = SqliteBrowserFailureSink(seeded_ledger_engine)
-    await sink.record_question_response_then_evaluation(
-        _question(), _response(), _evaluation()
-    )
+    await sink.record_question_response_then_evaluation(_question(), _response(), _evaluation())
 
     with pytest.raises(LedgerIntegrityError, match="evaluation ID collision"):
         await sink.record_question_response_then_evaluation(
@@ -174,14 +172,15 @@ async def test_evaluation_collision_cannot_erase_newly_committed_response(
         )
 
     with seeded_ledger_engine.connect() as connection:
-        assert connection.scalar(
-            sa.select(sa.func.count())
-            .select_from(application_responses)
-            .where(application_responses.c.response_id == "browser-response-2")
-        ) == 1
-        assert connection.scalar(
-            sa.select(sa.func.count()).select_from(guardrail_evaluations)
-        ) == 1
+        assert (
+            connection.scalar(
+                sa.select(sa.func.count())
+                .select_from(application_responses)
+                .where(application_responses.c.response_id == "browser-response-2")
+            )
+            == 1
+        )
+        assert connection.scalar(sa.select(sa.func.count()).select_from(guardrail_evaluations)) == 1
 
 
 @pytest.mark.asyncio

@@ -16,4 +16,3 @@ class ResearchEvidence(ContractModel):
     retrieved_at: AwareDatetime
     support_text: str
     confidence: Confidence
-

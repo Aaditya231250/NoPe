@@ -7,4 +7,3 @@ __all__ = [
     "redact_mapping",
     "redacted_marker",
 ]
-

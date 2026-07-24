@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from typing import Protocol
 
 from nope.browser.errors import BrowserSafetyError, SubmissionTransportError
@@ -285,6 +286,13 @@ class PlaywrightSubmissionGateway:
                 side_effect_may_have_occurred=False,
                 diagnostic=observation.diagnostic or "transport proved click did not start",
             )
+        if observation.email_verification_required:
+            return self._result(
+                command,
+                outcome=SubmissionOutcome.EMAIL_VERIFICATION_REQUIRED,
+                side_effect_may_have_occurred=True,
+                diagnostic=self._verification_diagnostic(observation),
+            )
         response_success = observation.response_status is not None and (
             200 <= observation.response_status < 300
         )
@@ -302,6 +310,21 @@ class PlaywrightSubmissionGateway:
                 "thank you for applying",
             )
         )
+        explicit_failure = any(
+            marker in text
+            for marker in (
+                "we couldn't submit your application",
+                "we could not submit your application",
+                "application submission was flagged as possible spam",
+            )
+        )
+        if explicit_failure:
+            return self._result(
+                command,
+                outcome=SubmissionOutcome.DENIED,
+                side_effect_may_have_occurred=True,
+                diagnostic="ATS explicitly rejected the submitted application",
+            )
         if response_success and (text_success or observation.provider_submission_id is not None):
             fingerprint = sha256_contract(observation.model_dump(mode="json"))
             return SubmissionResult(
@@ -322,6 +345,31 @@ class PlaywrightSubmissionGateway:
             diagnostic=observation.diagnostic
             or "click started but no tied confirmation evidence was captured",
         )
+
+    @staticmethod
+    def _verification_diagnostic(observation: object) -> str:
+        from nope.ats.models import SubmissionClickObservation
+
+        if not isinstance(observation, SubmissionClickObservation):
+            raise TypeError("verification diagnostic requires a click observation")
+        return json.dumps(
+            {
+                "kind": "greenhouse_email_verification_required",
+                "final_url": observation.final_url,
+                "response_url": observation.response_url,
+                "response_status": observation.response_status,
+                "response_body": observation.response_body,
+                "verification_present_before_click": (
+                    observation.verification_present_before_click
+                ),
+                "verification_present_after_click": (observation.email_verification_required),
+                "verification_segment_count": observation.verification_segment_count,
+                "verification_segments_populated": (observation.verification_segments_populated),
+                "verification_submit_enabled": observation.verification_submit_enabled,
+                "verification_error_text": observation.verification_error_text,
+            },
+            sort_keys=True,
+        )[:24_000]
 
     def _result(
         self,

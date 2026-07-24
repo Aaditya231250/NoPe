@@ -163,9 +163,13 @@ class SqliteLedger:
             _raise_integrity(error, "release insert failed")
 
     def get_release(self, release_id: str) -> RunRelease:
-        row = self.connection.execute(
-            sa.select(run_releases).where(run_releases.c.release_id == release_id)
-        ).mappings().one_or_none()
+        row = (
+            self.connection.execute(
+                sa.select(run_releases).where(run_releases.c.release_id == release_id)
+            )
+            .mappings()
+            .one_or_none()
+        )
         if row is None:
             raise RecordNotFoundError(f"release not found: {release_id}")
         return RunRelease(
@@ -221,11 +225,14 @@ class SqliteLedger:
             .values(**values)
         )
         if result.rowcount != 1:
-            if self.connection.scalar(
-                sa.select(run_releases.c.release_id).where(
-                    run_releases.c.release_id == release_id
+            if (
+                self.connection.scalar(
+                    sa.select(run_releases.c.release_id).where(
+                        run_releases.c.release_id == release_id
+                    )
                 )
-            ) is None:
+                is None
+            ):
                 raise RecordNotFoundError(f"release not found: {release_id}")
             raise ConcurrencyConflictError(f"release state changed concurrently: {release_id}")
 
@@ -361,14 +368,18 @@ class SqliteLedger:
             )
 
     def insert_job(self, job: CanonicalJob, *, observed_at: datetime) -> bool:
-        existing_rows = self.connection.execute(
-            sa.select(jobs.c.job_id, jobs.c.fingerprint).where(
-                sa.or_(
-                    jobs.c.job_id == job.job_id,
-                    jobs.c.fingerprint == job.fingerprint,
+        existing_rows = (
+            self.connection.execute(
+                sa.select(jobs.c.job_id, jobs.c.fingerprint).where(
+                    sa.or_(
+                        jobs.c.job_id == job.job_id,
+                        jobs.c.fingerprint == job.fingerprint,
+                    )
                 )
             )
-        ).mappings().all()
+            .mappings()
+            .all()
+        )
         if existing_rows:
             if (
                 len(existing_rows) != 1
@@ -418,35 +429,35 @@ class SqliteLedger:
         return True
 
     def record_job_snapshot(self, snapshot: JobSnapshotRecord) -> bool:
-        existing_rows = self.connection.execute(
-            sa.select(
-                job_snapshots.c.snapshot_id,
-                job_snapshots.c.job_id,
-                job_snapshots.c.content_sha256,
-            ).where(
-                sa.or_(
-                    job_snapshots.c.snapshot_id == snapshot.snapshot_id,
-                    sa.and_(
-                        job_snapshots.c.job_id == snapshot.job_id,
-                        job_snapshots.c.content_sha256 == snapshot.content_sha256,
-                    ),
+        existing_rows = (
+            self.connection.execute(
+                sa.select(
+                    job_snapshots.c.snapshot_id,
+                    job_snapshots.c.job_id,
+                    job_snapshots.c.content_sha256,
+                ).where(
+                    sa.or_(
+                        job_snapshots.c.snapshot_id == snapshot.snapshot_id,
+                        sa.and_(
+                            job_snapshots.c.job_id == snapshot.job_id,
+                            job_snapshots.c.content_sha256 == snapshot.content_sha256,
+                        ),
+                    )
                 )
             )
-        ).mappings().all()
+            .mappings()
+            .all()
+        )
         if existing_rows:
             if len(existing_rows) != 1 or dict(existing_rows[0]) != {
                 "snapshot_id": snapshot.snapshot_id,
                 "job_id": snapshot.job_id,
                 "content_sha256": snapshot.content_sha256,
             }:
-                raise LedgerIntegrityError(
-                    "job snapshot identity conflicts with persisted content"
-                )
+                raise LedgerIntegrityError("job snapshot identity conflicts with persisted content")
             return False
         try:
-            self.connection.execute(
-                sa.insert(job_snapshots).values(**asdict(snapshot))
-            )
+            self.connection.execute(sa.insert(job_snapshots).values(**asdict(snapshot)))
         except IntegrityError as error:
             _raise_integrity(error, "job snapshot insert failed")
         return True
@@ -492,14 +503,18 @@ class SqliteLedger:
 
     # Application and response ledger ----------------------------------
     def create_application(self, record: ApplicationRecord) -> bool:
-        existing = self.connection.execute(
-            sa.select(applications.c.application_id, applications.c.idempotency_key).where(
-                sa.or_(
-                    applications.c.application_id == record.application_id,
-                    applications.c.idempotency_key == record.idempotency_key,
+        existing = (
+            self.connection.execute(
+                sa.select(applications.c.application_id, applications.c.idempotency_key).where(
+                    sa.or_(
+                        applications.c.application_id == record.application_id,
+                        applications.c.idempotency_key == record.idempotency_key,
+                    )
                 )
             )
-        ).mappings().one_or_none()
+            .mappings()
+            .one_or_none()
+        )
         if existing is not None:
             if (
                 existing["application_id"] == record.application_id
@@ -521,9 +536,13 @@ class SqliteLedger:
         return True
 
     def get_application(self, application_id: str) -> ApplicationRecord:
-        row = self.connection.execute(
-            sa.select(applications).where(applications.c.application_id == application_id)
-        ).mappings().one_or_none()
+        row = (
+            self.connection.execute(
+                sa.select(applications).where(applications.c.application_id == application_id)
+            )
+            .mappings()
+            .one_or_none()
+        )
         if row is None:
             raise RecordNotFoundError(f"application not found: {application_id}")
         return _application_from_row(dict(row))
@@ -559,14 +578,15 @@ class SqliteLedger:
             )
         )
         if result.rowcount != 1:
-            if self.connection.scalar(
-                sa.select(applications.c.application_id).where(
-                    applications.c.application_id == transition.application_id
+            if (
+                self.connection.scalar(
+                    sa.select(applications.c.application_id).where(
+                        applications.c.application_id == transition.application_id
+                    )
                 )
-            ) is None:
-                raise RecordNotFoundError(
-                    f"application not found: {transition.application_id}"
-                )
+                is None
+            ):
+                raise RecordNotFoundError(f"application not found: {transition.application_id}")
             raise ConcurrencyConflictError(
                 f"stale application version/state for {transition.application_id}"
             )
@@ -614,11 +634,15 @@ class SqliteLedger:
     def ensure_question(self, question: ApplicationQuestion) -> None:
         """Insert a question once, rejecting an ID collision with different content."""
 
-        row = self.connection.execute(
-            sa.select(application_questions).where(
-                application_questions.c.question_id == question.question_id
+        row = (
+            self.connection.execute(
+                sa.select(application_questions).where(
+                    application_questions.c.question_id == question.question_id
+                )
             )
-        ).mappings().one_or_none()
+            .mappings()
+            .one_or_none()
+        )
         if row is None:
             self.insert_question(question)
             return
@@ -661,11 +685,15 @@ class SqliteLedger:
     ) -> None:
         """Insert an exact response once without masking a conflicting replay."""
 
-        row = self.connection.execute(
-            sa.select(application_responses).where(
-                application_responses.c.response_id == response.response_id
+        row = (
+            self.connection.execute(
+                sa.select(application_responses).where(
+                    application_responses.c.response_id == response.response_id
+                )
             )
-        ).mappings().one_or_none()
+            .mappings()
+            .one_or_none()
+        )
         if row is None:
             self.record_proposed_response(response, redaction_class=redaction_class)
             return
@@ -706,13 +734,17 @@ class SqliteLedger:
         evaluator_version: str,
         created_at: datetime,
     ) -> None:
-        response = self.connection.execute(
-            sa.select(
-                application_responses.c.application_id,
-                application_responses.c.question_id,
-                application_responses.c.value,
-            ).where(application_responses.c.response_id == answer.response_id)
-        ).mappings().one_or_none()
+        response = (
+            self.connection.execute(
+                sa.select(
+                    application_responses.c.application_id,
+                    application_responses.c.question_id,
+                    application_responses.c.value,
+                ).where(application_responses.c.response_id == answer.response_id)
+            )
+            .mappings()
+            .one_or_none()
+        )
         if response is None:
             raise LedgerIntegrityError("grounded answer requires a persisted proposed response")
         if (
@@ -769,11 +801,15 @@ class SqliteLedger:
     def ensure_guardrail_evaluation(self, evaluation: GuardrailEvaluation) -> None:
         """Persist an immutable evaluation idempotently when its content is identical."""
 
-        row = self.connection.execute(
-            sa.select(guardrail_evaluations).where(
-                guardrail_evaluations.c.evaluation_id == evaluation.evaluation_id
+        row = (
+            self.connection.execute(
+                sa.select(guardrail_evaluations).where(
+                    guardrail_evaluations.c.evaluation_id == evaluation.evaluation_id
+                )
             )
-        ).mappings().one_or_none()
+            .mappings()
+            .one_or_none()
+        )
         if row is None:
             self.record_guardrail_evaluation(evaluation)
             return
@@ -782,9 +818,7 @@ class SqliteLedger:
         expected["reason_code"] = evaluation.reason_code.value
         observed = {key: row[key] for key in expected}
         if _canonical_json(observed) != _canonical_json(expected):
-            raise LedgerIntegrityError(
-                "guardrail evaluation ID collision with different content"
-            )
+            raise LedgerIntegrityError("guardrail evaluation ID collision with different content")
         if _required_aware(row["evaluated_at"]) != evaluation.evaluated_at:
             raise LedgerIntegrityError(
                 "guardrail evaluation ID collision with different evaluation time"
@@ -800,22 +834,26 @@ class SqliteLedger:
     ) -> int:
         """Attach a package before runtime accepts its separately verified state edge."""
 
-        row = self.connection.execute(
-            sa.select(
-                applications.c.application_id,
-                applications.c.job_id,
-                applications.c.current_state,
-                applications.c.resume_sha256,
-                applications.c.policy_sha256,
-                applications.c.version,
-                run_releases.c.release_sha256,
+        row = (
+            self.connection.execute(
+                sa.select(
+                    applications.c.application_id,
+                    applications.c.job_id,
+                    applications.c.current_state,
+                    applications.c.resume_sha256,
+                    applications.c.policy_sha256,
+                    applications.c.version,
+                    run_releases.c.release_sha256,
+                )
+                .join(
+                    run_releases,
+                    run_releases.c.release_id == applications.c.release_id,
+                )
+                .where(applications.c.application_id == package.application_id)
             )
-            .join(
-                run_releases,
-                run_releases.c.release_id == applications.c.release_id,
-            )
-            .where(applications.c.application_id == package.application_id)
-        ).mappings().one_or_none()
+            .mappings()
+            .one_or_none()
+        )
         if row is None:
             raise RecordNotFoundError(
                 f"application not found for package: {package.application_id}"
@@ -891,12 +929,16 @@ class SqliteLedger:
             _raise_integrity(error, "browser run insert failed")
 
     def append_browser_fill_attempt(self, attempt: FormFillAttempt) -> None:
-        row = self.connection.execute(
-            sa.select(
-                browser_runs.c.application_id,
-                browser_runs.c.field_attempts,
-            ).where(browser_runs.c.browser_run_id == attempt.browser_run_id)
-        ).mappings().one_or_none()
+        row = (
+            self.connection.execute(
+                sa.select(
+                    browser_runs.c.application_id,
+                    browser_runs.c.field_attempts,
+                ).where(browser_runs.c.browser_run_id == attempt.browser_run_id)
+            )
+            .mappings()
+            .one_or_none()
+        )
         if row is None:
             raise RecordNotFoundError(
                 f"browser run not found for fill attempt: {attempt.browser_run_id}"
@@ -906,18 +948,12 @@ class SqliteLedger:
         serialized = attempt.model_dump(mode="json")
         attempts = list(row["field_attempts"] or [])
         existing = next(
-            (
-                item
-                for item in attempts
-                if item.get("fill_attempt_id") == attempt.fill_attempt_id
-            ),
+            (item for item in attempts if item.get("fill_attempt_id") == attempt.fill_attempt_id),
             None,
         )
         if existing is not None:
             if _canonical_json(existing) != _canonical_json(serialized):
-                raise LedgerIntegrityError(
-                    "fill attempt ID collision with different exact content"
-                )
+                raise LedgerIntegrityError("fill attempt ID collision with different exact content")
             return
         attempts.append(serialized)
         self.connection.execute(
@@ -995,14 +1031,18 @@ class SqliteLedger:
         expected_version: int,
         run_id: str,
     ) -> bool:
-        existing = self.connection.execute(
-            sa.select(submission_attempts).where(
-                sa.or_(
-                    submission_attempts.c.attempt_id == intent.attempt_id,
-                    submission_attempts.c.idempotency_key == intent.idempotency_key,
+        existing = (
+            self.connection.execute(
+                sa.select(submission_attempts).where(
+                    sa.or_(
+                        submission_attempts.c.attempt_id == intent.attempt_id,
+                        submission_attempts.c.idempotency_key == intent.idempotency_key,
+                    )
                 )
             )
-        ).mappings().one_or_none()
+            .mappings()
+            .one_or_none()
+        )
         if existing is not None:
             if (
                 existing["attempt_id"] == intent.attempt_id
@@ -1068,6 +1108,74 @@ class SqliteLedger:
             raise ConcurrencyConflictError(f"submission attempt is complete: {attempt_id}")
         return False
 
+    def record_submission_checkpoint(
+        self,
+        result: SubmissionResult,
+        *,
+        run_id: str,
+    ) -> bool:
+        """Persist a non-terminal email-verification result without completing the attempt."""
+
+        if result.outcome is not SubmissionOutcome.EMAIL_VERIFICATION_REQUIRED:
+            raise LedgerIntegrityError(
+                "only email-verification-required results may be checkpointed"
+            )
+        attempt = (
+            self.connection.execute(
+                sa.select(submission_attempts).where(
+                    submission_attempts.c.attempt_id == result.attempt_id
+                )
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if attempt is None:
+            raise RecordNotFoundError(f"submission attempt not found: {result.attempt_id}")
+        if attempt["application_id"] != result.application_id:
+            raise LedgerIntegrityError("submission checkpoint application does not match intent")
+        if attempt["completed_at"] is not None:
+            raise ConcurrencyConflictError(f"submission attempt is complete: {result.attempt_id}")
+        if not attempt["side_effect_may_have_occurred"]:
+            raise LedgerIntegrityError(
+                "side-effect boundary must be committed before verification checkpoint"
+            )
+        unchanged = (
+            attempt["outcome"] == result.outcome.value
+            and attempt["diagnostic"] == result.diagnostic
+        )
+        if unchanged:
+            return False
+        self.connection.execute(
+            sa.update(submission_attempts)
+            .where(
+                submission_attempts.c.attempt_id == result.attempt_id,
+                submission_attempts.c.completed_at.is_(None),
+            )
+            .values(
+                outcome=result.outcome.value,
+                side_effect_may_have_occurred=True,
+                diagnostic=result.diagnostic,
+            )
+        )
+        self.append_audit_event(
+            AuditEventRecord(
+                event_id=f"submission-checkpoint-{uuid4()}",
+                run_id=run_id,
+                application_id=result.application_id,
+                event_type="submission_checkpoint",
+                severity="info",
+                actor="submission_gateway",
+                reason_code="EMAIL_VERIFICATION_REQUIRED",
+                details={
+                    "attempt_id": result.attempt_id,
+                    "side_effect_may_have_occurred": True,
+                },
+                evidence_ids=(),
+                occurred_at=result.completed_at,
+            )
+        )
+        return True
+
     def record_submission_result(
         self,
         result: SubmissionResult,
@@ -1075,11 +1183,15 @@ class SqliteLedger:
         run_id: str,
         receipt: SubmissionReceiptRecord | None = None,
     ) -> bool:
-        attempt = self.connection.execute(
-            sa.select(submission_attempts).where(
-                submission_attempts.c.attempt_id == result.attempt_id
+        attempt = (
+            self.connection.execute(
+                sa.select(submission_attempts).where(
+                    submission_attempts.c.attempt_id == result.attempt_id
+                )
             )
-        ).mappings().one_or_none()
+            .mappings()
+            .one_or_none()
+        )
         if attempt is None:
             raise RecordNotFoundError(f"submission attempt not found: {result.attempt_id}")
         if attempt["application_id"] != result.application_id:
@@ -1127,9 +1239,7 @@ class SqliteLedger:
             try:
                 receipt_values = asdict(receipt)
                 receipt_values["evidence_ids"] = list(receipt.evidence_ids)
-                self.connection.execute(
-                    sa.insert(submission_receipts).values(**receipt_values)
-                )
+                self.connection.execute(sa.insert(submission_receipts).values(**receipt_values))
             except IntegrityError as error:
                 _raise_integrity(error, "submission receipt insert failed")
 
@@ -1170,9 +1280,7 @@ class SqliteLedger:
                     run_id=run_id,
                     application_id=result.application_id,
                     event_type="submission_result",
-                    severity=(
-                        "error" if result.outcome is SubmissionOutcome.UNCERTAIN else "info"
-                    ),
+                    severity=("error" if result.outcome is SubmissionOutcome.UNCERTAIN else "info"),
                     actor="submission_gateway",
                     prior_state=prior_state,
                     new_state=new_state,
@@ -1185,9 +1293,7 @@ class SqliteLedger:
                     ),
                     details={
                         "attempt_id": result.attempt_id,
-                        "side_effect_may_have_occurred": (
-                            result.side_effect_may_have_occurred
-                        ),
+                        "side_effect_may_have_occurred": (result.side_effect_may_have_occurred),
                     },
                     evidence_ids=result.confirmation_evidence_ids,
                     occurred_at=result.completed_at,
@@ -1208,10 +1314,7 @@ class SqliteLedger:
 
     def submission_receipt_count(self) -> int:
         return int(
-            self.connection.scalar(
-                sa.select(sa.func.count()).select_from(submission_receipts)
-            )
-            or 0
+            self.connection.scalar(sa.select(sa.func.count()).select_from(submission_receipts)) or 0
         )
 
     def has_uncertain_submission(self, application_id: str) -> bool:
@@ -1286,15 +1389,19 @@ class SqliteLedger:
                     "evidence_ids": example_row["evidence_ids"],
                 }
                 if example_row["subject_kind"] == "response":
-                    response = self.connection.execute(
-                        sa.select(
-                            application_responses.c.value,
-                            application_responses.c.redaction_class,
-                            application_responses.c.sensitive,
-                        ).where(
-                            application_responses.c.response_id == example_row["subject_id"]
+                    response = (
+                        self.connection.execute(
+                            sa.select(
+                                application_responses.c.value,
+                                application_responses.c.redaction_class,
+                                application_responses.c.sensitive,
+                            ).where(
+                                application_responses.c.response_id == example_row["subject_id"]
+                            )
                         )
-                    ).mappings().one_or_none()
+                        .mappings()
+                        .one_or_none()
+                    )
                     if response is not None:
                         example["response_value"] = response["value"]
                         example["redaction_class"] = response["redaction_class"]
@@ -1306,9 +1413,7 @@ class SqliteLedger:
                     guardrail_class=key[1],
                     reason_code=key[2],
                     stage=key[3],
-                    affected_applications=len(
-                        {row["application_id"] for row in rows_for_key}
-                    ),
+                    affected_applications=len({row["application_id"] for row in rows_for_key}),
                     evaluation_count=len(rows_for_key),
                     examples=tuple(examples),
                 )

@@ -13,4 +13,3 @@ class LeverAdapter(ATSAdapter):
         return "lever.co" in snapshot.final_url.casefold() or "lever" in (
             snapshot.form_locator.casefold()
         )
-

@@ -41,11 +41,14 @@ def shadow_batch(
     output: Annotated[Path, typer.Option("--output")],
     database_url: Annotated[str | None, typer.Option("--database-url")] = None,
     concurrency: Annotated[int, typer.Option("--concurrency", min=1, max=4)] = 4,
+    assessment_concurrency: Annotated[
+        int, typer.Option("--assessment-concurrency", min=1, max=20)
+    ] = 20,
     reasoning_effort: Annotated[str, typer.Option("--reasoning-effort")] = "low",
-    input_cost_per_million_usd: Annotated[str, typer.Option("--input-cost-per-million-usd")] = "0",
+    input_cost_per_million_usd: Annotated[str, typer.Option("--input-cost-per-million-usd")] = "5",
     output_cost_per_million_usd: Annotated[
         str, typer.Option("--output-cost-per-million-usd")
-    ] = "0",
+    ] = "30",
     execute_paid_calls: Annotated[
         bool,
         typer.Option(
@@ -53,8 +56,12 @@ def shadow_batch(
             help="Acknowledge paid Azure calls and public ATS navigation.",
         ),
     ] = False,
+    headed: Annotated[bool, typer.Option("--headed")] = False,
+    persistent_profile_root: Annotated[
+        Path | None, typer.Option("--persistent-profile-root")
+    ] = None,
 ) -> None:
-    """Assess and fill up to six ATS forms, stopping before every submission."""
+    """Assess and fill up to twenty ATS forms, stopping before every submission."""
 
     if not execute_paid_calls:
         fail("shadow batch requires the explicit --execute-paid-calls acknowledgement", code=2)
@@ -104,7 +111,7 @@ def shadow_batch(
             reasoning_effort=cast(ReasoningEffort, reasoning_effort),
             input_cost_per_million_usd=input_price,
             output_cost_per_million_usd=output_price,
-            maximum_output_tokens=500,
+            maximum_output_tokens=4_000,
             client=PinnedHttpsJsonClient(timeout_seconds=60),
         )
         gateway = AzureCompatibleModelGateway(
@@ -137,6 +144,13 @@ def shadow_batch(
                         reasoning_effort=reasoning_effort,
                         input_cost_per_million_usd=input_price,
                         output_cost_per_million_usd=output_price,
+                        headed=headed,
+                        persistent_profile_root=(
+                            persistent_profile_root.resolve()
+                            if persistent_profile_root is not None
+                            else None
+                        ),
+                        assessment_concurrency=assessment_concurrency,
                     ),
                     model_gateway=gateway,
                     run_id=run_id,
@@ -155,6 +169,6 @@ def _price(value: str) -> Decimal:
         parsed = Decimal(value)
     except InvalidOperation as error:
         raise ValueError("model price must be a decimal") from error
-    if not parsed.is_finite() or parsed < 0:
-        raise ValueError("model price must be finite and non-negative")
+    if not parsed.is_finite() or parsed <= 0:
+        raise ValueError("model price must be finite and positive")
     return parsed

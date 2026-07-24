@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import AwareDatetime, model_validator
+from pydantic import AwareDatetime, Field, model_validator
 
 from nope.contracts.base import Confidence, ContractModel, JsonPayload, Sha256
-from nope.contracts.enums import ATSKind
+from nope.contracts.enums import ATSKind, CaptchaState
 
 
 class ApplicationQuestion(ContractModel):
@@ -40,6 +40,11 @@ class FormMap(ContractModel):
     mappings: tuple[FieldMapping, ...]
     unknown_required_question_ids: tuple[str, ...] = ()
     captcha_detected: bool = False
+    captcha_state: CaptchaState = CaptchaState.NONE
+    captcha_provider: str | None = None
+    captcha_visible: bool = False
+    captcha_token_present: bool = False
+    captcha_evidence: JsonPayload = Field(default_factory=dict)
     login_required: bool = False
 
     @model_validator(mode="after")

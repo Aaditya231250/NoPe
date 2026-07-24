@@ -58,9 +58,7 @@ def test_unchanged_frozen_package_is_valid() -> None:
 
 def test_tampered_package_hash_fails_before_other_revalidation() -> None:
     tampered = package().model_copy(update={"job_id": "tampered-job"})
-    decision = validate_reopened_package(
-        observation(package=tampered, role_active=False)
-    )
+    decision = validate_reopened_package(observation(package=tampered, role_active=False))
 
     assert not decision.valid
     assert decision.reason is PackageValidationReason.PACKAGE_HASH_INVALID

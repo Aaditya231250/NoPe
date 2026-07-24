@@ -15,4 +15,3 @@ class ModelGateway(Protocol):
         request: ModelRequest,
         response_model: type[T],
     ) -> ModelResult[T]: ...
-

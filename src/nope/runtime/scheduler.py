@@ -70,4 +70,3 @@ def can_promote_concurrency(metrics: RampMetrics) -> bool:
         and metrics.required_field_mapping_accuracy > 0.99
         and metrics.browser_failure_rate < 0.10
     )
-

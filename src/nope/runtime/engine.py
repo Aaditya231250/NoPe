@@ -30,9 +30,7 @@ class RuntimeStateEngine:
                     "an application with a receipt cannot re-enter submission"
                 )
             if self._ledger.has_uncertain_submission(application_id):
-                raise InvalidTransitionError(
-                    "an uncertain application cannot re-enter submission"
-                )
+                raise InvalidTransitionError("an uncertain application cannot re-enter submission")
         transition = make_transition(
             application_id=application_id,
             from_state=from_state,

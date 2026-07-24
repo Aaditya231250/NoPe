@@ -15,7 +15,7 @@ from nope.browser.interfaces import (
     FrozenPackageStore,
     SubmissionClickTransport,
 )
-from nope.browser.navigation import BrowserNavigationPolicy
+from nope.browser.navigation import BrowserNavigationPolicy, application_form_url
 from nope.contracts.base import JsonPayload, Sha256
 from nope.contracts.enums import ATSKind, GuardrailClass, GuardrailReasonCode, RuntimeMode
 from nope.contracts.forms import FieldAttemptBundle, FormFillAttempt, FormMap
@@ -72,8 +72,13 @@ class BrowserManager:
         self._navigation.validate_initial(request)
         session = await self._session_factory.create(request.browser_run_id)
         try:
-            final_url = await session.navigate(
+            target_url = application_form_url(
                 request.url,
+                request.ats_kind,
+                offline=request.capabilities.mode is RuntimeMode.OFFLINE_FIXTURE,
+            )
+            final_url = await session.navigate(
+                target_url,
                 navigation_guard=lambda candidate, top_level: self._navigation.validate_request(
                     request, candidate, top_level=top_level
                 ),
@@ -101,6 +106,10 @@ class BrowserManager:
             role_active=snapshot.role_active,
             login_required=form_map.login_required,
             captcha_detected=form_map.captcha_detected,
+            captcha_state=form_map.captcha_state,
+            captcha_provider=form_map.captcha_provider,
+            captcha_visible=form_map.captcha_visible,
+            captcha_token_present=form_map.captcha_token_present,
             form_signature=form_map.form_signature,
         )
 
@@ -236,6 +245,50 @@ class BrowserManager:
             raise BrowserSafetyError("READ_ONLY_PHASE", "read-only runs cannot expose submit")
         return run.session
 
+    async def validate_submission_preflight(
+        self,
+        browser_run_id: str,
+        application_id: str,
+    ) -> None:
+        """Recheck dynamic blockers before crossing the durable click boundary."""
+
+        run = self._run(browser_run_id, application_id)
+        await run.session.prepare_submission()
+        snapshot = await run.session.snapshot()
+        form_map = run.adapter.inspect(application_id, snapshot)
+        await self._record_open_blockers(run, form_map)
+        self._require_supported_and_safe(run, form_map)
+        if snapshot.submit_locator is None:
+            raise BrowserSafetyError(
+                "SUBMIT_CONTROL_ABSENT",
+                "submit control disappeared before the durable submission boundary",
+            )
+
+    async def email_verification_ready(self, browser_run_id: str, application_id: str) -> bool:
+        run = self._run(browser_run_id, application_id)
+        return await run.session.email_verification_ready()
+
+    async def enter_email_verification_code(
+        self,
+        browser_run_id: str,
+        application_id: str,
+        code: str,
+    ) -> bool:
+        run = self._run(browser_run_id, application_id)
+        return await run.session.enter_email_verification_code(code)
+
+    async def capture_diagnostic(
+        self,
+        browser_run_id: str,
+        application_id: str,
+        *,
+        screenshot_path: str,
+        dom_path: str,
+        metadata_path: str | None = None,
+    ) -> None:
+        run = self._run(browser_run_id, application_id)
+        await run.session.capture_diagnostic(screenshot_path, dom_path, metadata_path)
+
     async def close_run(self, browser_run_id: str) -> None:
         run = self._runs.pop(browser_run_id, None)
         if run is not None:
@@ -268,8 +321,14 @@ class BrowserManager:
 
     @staticmethod
     def _require_supported_and_safe(run: _Run, form_map: FormMap) -> None:
-        if form_map.captcha_detected and run.request.capabilities.mode is not RuntimeMode.SHADOW:
-            raise BrowserSafetyError("CAPTCHA_DETECTED", "CAPTCHA blocks automated form handling")
+        if (
+            form_map.captcha_state.blocking
+            and run.request.capabilities.mode is not RuntimeMode.SHADOW
+        ):
+            raise BrowserSafetyError(
+                "CAPTCHA_INTERACTIVE_REQUIRED",
+                f"{form_map.captcha_state.value} CAPTCHA blocks unattended form handling",
+            )
         if form_map.login_required:
             raise BrowserSafetyError("LOGIN_REQUIRED", "login-gated form handling is forbidden")
         if run.adapter.ats_kind is ATSKind.GENERIC or not run.adapter.submission_supported:
@@ -278,13 +337,16 @@ class BrowserManager:
             )
 
     async def _record_open_blockers(self, run: _Run, form_map: FormMap) -> None:
-        if form_map.captcha_detected:
+        if form_map.captcha_state.blocking:
             await self._record_evaluation_once(
                 self._browser_evaluation(
                     run=run,
                     guardrail_id="browser.no_captcha_bypass",
                     reason_code=GuardrailReasonCode.CAPTCHA_DETECTED,
-                    detail="CAPTCHA marker detected; no bypass was attempted",
+                    detail=(
+                        f"{form_map.captcha_state.value} CAPTCHA from "
+                        f"{form_map.captcha_provider or 'unknown'} requires human handling"
+                    ),
                 )
             )
         if form_map.login_required:
@@ -539,6 +601,8 @@ class BrowserManager:
                 for key in invisible_keys
             )
         )
+        if not blockers:
+            return
         for question in blockers:
             await self._record_blocked_question(
                 run,

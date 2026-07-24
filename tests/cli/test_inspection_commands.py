@@ -64,9 +64,7 @@ def test_release_status_excludes_private_artifact_paths(tmp_path: Path) -> None:
     database = tmp_path / "release.db"
     url = f"sqlite:///{database}"
     runner = CliRunner()
-    assert (
-        runner.invoke(app, ["database", "migrate", "--database-url", url]).exit_code == 0
-    )
+    assert runner.invoke(app, ["database", "migrate", "--database-url", url]).exit_code == 0
     engine = create_sqlite_engine(url)
     try:
         release = RunRelease(

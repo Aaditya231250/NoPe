@@ -16,9 +16,7 @@ SCHEMA_HEAD = "0001_gate1_schema"
 def inspect_database(database_url: str | None = None) -> dict[str, Any]:
     """Inspect, but never create or migrate, the configured operational ledger."""
 
-    resolved_url: str = (
-        database_url or os.getenv("NOPE_DATABASE_URL") or DEFAULT_DATABASE_URL
-    )
+    resolved_url: str = database_url or os.getenv("NOPE_DATABASE_URL") or DEFAULT_DATABASE_URL
     url = sa.engine.make_url(resolved_url)
     diagnostic: dict[str, Any] = {
         "url_driver": url.drivername,
@@ -33,9 +31,11 @@ def inspect_database(database_url: str | None = None) -> dict[str, Any]:
     if url.drivername not in {"sqlite", "sqlite+pysqlite"}:
         diagnostic["error"] = "NoPe V1 supports SQLite databases only"
         return diagnostic
-    if isinstance(url.database, str) and url.database not in {"", ":memory:"} and not Path(
-        url.database
-    ).exists():
+    if (
+        isinstance(url.database, str)
+        and url.database not in {"", ":memory:"}
+        and not Path(url.database).exists()
+    ):
         return diagnostic
 
     engine = create_sqlite_engine(resolved_url)

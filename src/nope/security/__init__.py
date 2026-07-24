@@ -1,4 +1,5 @@
 """Safety boundaries shared by adapters."""
+
 from nope.security.network_guard import (
     DestinationAdmission,
     DestinationResolutionError,
