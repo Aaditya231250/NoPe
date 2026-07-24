@@ -10,11 +10,11 @@ Owned and changed only:
 
 ## Artifact findings
 
-- Example Target Company (`diagnostic-example_form_a-4000-20260723`) exposed 12 unknown required controls. The
+- Example Target Company (`diagnostic-example-form-a-20260723`) exposed 12 unknown required controls. The
   model returned most answers but omitted “How did you hear about us?” and the career-fair
   question, so the package reached `REQUIRED_FIELD_UNKNOWN`. Both are safe deterministic
   campaign metadata and no longer depend on model completeness.
-- Example Target Company (`diagnostic-example-form-b-answers-20260723`) had 29 observed controls and three genuine
+- Example Target Company (`diagnostic-example-form-b-20260723`) had 29 observed controls and three genuine
   unknown required questions. Its answers were complete; its remaining failure was downstream
   fill validation, not answer omission.
 - Example Target Company (`campaign-live-first10-deepfix-20260723`, package

@@ -1,4 +1,4 @@
-# Alex Voice Specification — Seed
+# Candidate Voice Specification — Template
 
 ## Core personality
 
@@ -58,11 +58,11 @@
 
 ## Evidence hierarchy
 
-1. Example Cloud production/reliability work.
-2. Distributed Systems Project distributed-systems ownership and measured tests.
-3. ML Systems Project causal ML research and evaluation.
-4. RTSP real-time streaming and reliability.
-5. Example Institute of Technology research pipeline and C++ graph extraction.
+1. Verified production and reliability work.
+2. Distributed-systems ownership and measured tests.
+3. Causal ML research and evaluation.
+4. Real-time streaming and reliability work.
+5. Research-pipeline and systems-programming evidence.
 6. Competitive programming and academic signals.
 
 Select by relevance, not prestige.

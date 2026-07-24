@@ -104,5 +104,6 @@ non-fixture web, and real-submission calls.
 - [docs/architecture/INTERFACE_FREEZE.md](docs/architecture/INTERFACE_FREEZE.md): shared interfaces
 - [CONTRIBUTING.md](CONTRIBUTING.md): development workflow
 - [SECURITY.md](SECURITY.md): credential and vulnerability handling
+- [docs/PUBLICATION.md](docs/PUBLICATION.md): public/private data boundary
 
 NoPe does not fabricate candidate facts, rotate identities, or retry uncertain submissions.

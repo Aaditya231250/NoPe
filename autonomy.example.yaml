@@ -4,7 +4,7 @@ candidate:
   email: ""
   phone: ""
   current_city: "Example City"
-  current_country: "India"
+  current_country: ""
   graduation_date: "2030-06-01"
   availability_date: ""
   linkedin_url: "https://www.linkedin.com/in/example-candidate"
@@ -12,34 +12,17 @@ candidate:
   portfolio_url: ""
 
 authorization:
-  citizenships:
-    - "India"
-  current_work_authorization_by_country:
-    India: true
-    United States: false
-    Canada: false
-    United Kingdom: false
-  requires_sponsorship_by_country:
-    India: false
-    United States: true
-    Canada: true
-    United Kingdom: true
-  allow_apply_when_sponsorship_unknown: true
-  sponsorship_unknown_allowed_tiers:
-    - A
-    - B
+  citizenships: []
+  current_work_authorization_by_country: {}
+  requires_sponsorship_by_country: {}
+  allow_apply_when_sponsorship_unknown: false
+  sponsorship_unknown_allowed_tiers: []
 
 location:
   willing_to_relocate: true
-  allowed_countries:
-    - India
-    - United States
-    - Canada
-    - United Kingdom
-    - Singapore
-    - United Arab Emirates
+  allowed_countries: []
   prohibited_countries: []
-  remote_from_india_allowed: true
+  remote_from_india_allowed: false
   on_site_allowed: true
   hybrid_allowed: true
 
@@ -76,20 +59,12 @@ application:
 
 salary:
   free_text_policy: "market_competitive"
-  numeric_policy_by_country:
-    India: 1000000
-    United States: 100000
-    Canada: 90000
-    United Kingdom: 80000
-    European Union: 80000
-    Singapore: 90000
-    United Arab Emirates: 200000
-    Remote from India: 80000
+  numeric_policy_by_country: {}
 
 demographics:
   default: "prefer_not_to_say"
-  race_ethnicity: "asian"
-  answer_race_ethnicity_when_exact_option_available: true
+  race_ethnicity: null
+  answer_race_ethnicity_when_exact_option_available: false
   answer_only_when_option_available: true
 
 rate_limits:

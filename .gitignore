@@ -21,10 +21,13 @@ dist/
 !.env.example
 
 # Local candidate data and immutable release inputs.
-NoPe_Candidate_Calibration_Completed_v2.md
+*_Candidate_Calibration_Completed*.md
 config/autonomy.yaml
 config/*.local.yaml
 config/*.local.json
+candidate_sources/**
+!candidate_sources/README.md
+!candidate_sources/**/.gitkeep
 candidate_sources/private/
 config/oauth/
 *gmail-token*.json
@@ -32,12 +35,20 @@ config/oauth/
 credentials*.json
 token*.json
 *.pdf
+*.doc
+*.docx
+*.p12
+*.pem
+*.key
 
 # Runtime state and browser artifacts.
 *.db
 *.db-shm
 *.db-wal
+*.sqlite
+*.sqlite3
 artifacts/
+browser_profiles/
 playwright-report/
 test-results/
 .worktrees/

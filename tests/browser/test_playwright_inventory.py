@@ -353,7 +353,7 @@ async def test_greenhouse_combobox_matches_iit_to_canonical_school_name() -> Non
                 required=True,
             )
 
-            result = await session.write_field(field, "Example Institute of Technology")
+            result = await session.write_field(field, "IIT Example City")
 
             assert result.accepted is True
             assert await page.locator("#school").get_attribute("data-selected") == (

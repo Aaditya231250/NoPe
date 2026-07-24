@@ -2,7 +2,7 @@
 
 ## V1.1 Product Requirements and Engineering Contract
 
-**Owner:** Alex Candidate  
+**Owner:** NoPe Contributors
 **Goal:** Apply at scale to high-quality, high-paying software engineering roles outside quantitative trading.  
 **Runtime:** One local machine.  
 **Cloud use:** Azure only for paid reasoning and web-grounded research during live runs.  
@@ -310,9 +310,10 @@ class ProjectCard(BaseModel):
 
 ---
 
-# 6. Initial dossier seed
+# 6. Illustrative dossier seed
 
-Codex must create a seed dossier from supplied materials but must not silently mark uncertain facts verified.
+This synthetic example documents the expected structure. Real candidate values must remain in
+ignored local configuration and must never be copied into the public repository.
 
 ## Identity and education
 

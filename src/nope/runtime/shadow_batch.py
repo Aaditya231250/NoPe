@@ -2080,7 +2080,13 @@ def _relevant_context(
     expansions = {
         "grit": {"deadline", "failure", "debugging", "difficult", "challenge"},
         "ownership": {"ownership", "end", "complete", "responsibility"},
-        "project": {"project", "distributed-systems-project", "rtsp", "ml-systems-project", "built"},
+        "project": {
+            "project",
+            "distributed-systems-project",
+            "rtsp",
+            "ml-systems-project",
+            "built",
+        },
         "excites": {"motivation", "looking", "role", "systems", "reliability"},
         "proud": {"project", "achievement", "built", "ownership"},
     }

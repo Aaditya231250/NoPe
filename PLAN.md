@@ -1716,8 +1716,10 @@ Gate 1 is authorized with these final decisions:
 1. Canonical campaign configuration uses a $40 paid-AI hard cap, 100/hour target, 120/hour hard maximum, and 1,200/day hard maximum; active submission concurrency still starts at one.
 2. The 1,000-submission number is a target, not a quota. Budget, fit, truth, authorization, company, and ATS safety rules take precedence.
 3. Public research is not limited to a small static domain list. Task-relevant public HTTPS destinations use provenance-based admission through the browser/Web gateways, while private/link-local/reserved/file/credential-bearing and unrelated destinations remain blocked.
-4. Exact sensitive values may be stored locally with sensitivity labels and redaction from logs/reports. Alex identifies as Asian. Demographic answers use the frozen policy only when the form offers an exact compatible choice.
-5. Alex is an Indian citizen and verified as authorized to work in India. The completed questionnaire explicitly records no current US, Canadian, or UK authorization and sponsorship required there; no global work authorization is inferred from citizenship or willingness to relocate.
+4. Exact sensitive values may be stored only in ignored local configuration with sensitivity labels
+   and redaction from logs and reports. The public repository contains no demographic values.
+5. Citizenship, work authorization, and sponsorship are configured privately per candidate and
+   country. No global authorization is inferred from citizenship or willingness to relocate.
 6. The initial campaign stops on the first uncertain submission. The 20-form labeled shadow gate and three attended pilot submissions remain mandatory before live approval.
 7. Sponsorship-unknown roles may continue only after bounded research, only when sponsorship is the sole unresolved reason, and only at deterministic Tier A or B under the frozen policy.
 
@@ -1823,7 +1825,7 @@ not satisfy any promotion count.
 The post-fix gate then passed 3/3 with tied `CONFIRMATION_CAPTURED` receipts for Example Target Company
 (`7179793`), Example Target Company (`8514450002`), and Example Target Company (`7793050`). The V14 200-job campaign was
 started and stopped after five processed jobs on Example Target Company Technologies
-(`https://jobs.ashbyhq.com/example-company/49eeee45-9cd2-4bb7-a182-1634cca3d4e9`), which is now
+(`https://jobs.ashbyhq.com/example-company/example-job-id`), which is now
 terminal/no-retry. Its selected HTTP 200 response was not a submit response; it was Ashby's delayed
 `ApiSetFormValueToFile` resume mutation. Ashby file writes now require the tied successful upload
 mutation before fill validation can pass, and upload mutations are excluded from submission-response

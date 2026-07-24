@@ -143,7 +143,8 @@ def test_verified_context_is_hash_pinned_and_retrieved_by_question(tmp_path: Pat
     context = tmp_path / "calibration.md"
     context.write_text(
         "1. **Identity:**\nAlex Candidate.\n\n"
-        "2. **Project ownership:**\nBuilt Distributed Systems Project end to end and debugged scaling failures.\n",
+        "2. **Project ownership:**\nBuilt Distributed Systems Project end to end and "
+        "debugged scaling failures.\n",
         encoding="utf-8",
     )
     digest = hashlib.sha256(context.read_bytes()).hexdigest()
@@ -245,7 +246,7 @@ def test_shadow_ashby_seed_uses_ashby_native_payload_shape() -> None:
         ("current_salary", "Current Base Salary", "0"),
         ("notice_period", "Current Notice period (in days)", "0"),
         ("years_experience", "Number of years of experience", "0"),
-        ("expected_salary", "Expected salary (in LPA)", "70"),
+        ("expected_salary", "Expected salary (in LPA)", "10"),
         ("availability", "How quickly can you start (in days)", "0"),
     ),
 )
@@ -312,7 +313,7 @@ def test_verified_gpa_is_deterministically_rescaled_to_requested_scale(tmp_path:
             settings,
             tmp_path / "resume.pdf",
         )
-        == "3.47"
+        == "3.4"
     )
 
 
@@ -334,7 +335,9 @@ def test_verified_university_uses_control_appropriate_exact_value(
     options: tuple[str, ...],
     expected: str,
 ) -> None:
-    settings = NoPeSettings.model_validate({"candidate": {"university": "Example Institute of Technology"}})
+    settings = NoPeSettings.model_validate(
+        {"candidate": {"university": "Example Institute of Technology"}}
+    )
     asked = ApplicationQuestion(
         question_id="q1",
         application_id="a1",
@@ -651,7 +654,7 @@ def test_ashby_degree_and_authorization_radio_options_use_truthful_equivalents(
     )
 
 
-def test_example_form_a_us_sensitive_questions_use_job_jurisdiction_not_candidate_residence(
+def test_example_us_sensitive_questions_use_job_jurisdiction_not_candidate_residence(
     tmp_path: Path,
 ) -> None:
     settings = NoPeSettings.model_validate(
@@ -670,13 +673,13 @@ def test_example_form_a_us_sensitive_questions_use_job_jurisdiction_not_candidat
         }
     )
     sponsorship = unknown_question(
-        "example_form_a-sponsorship",
+        "example-sponsorship",
         "Will you now or in the future require sponsorship for employment visa status?*",
         kind="combobox",
         sensitive=True,
     )
     authorization = unknown_question(
-        "example_form_a-authorization",
+        "example-authorization",
         "Are you legally authorized to work in the United States on a full-time basis?*",
         kind="combobox",
         sensitive=True,
